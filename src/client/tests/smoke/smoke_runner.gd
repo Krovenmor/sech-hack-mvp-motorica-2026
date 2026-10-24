@@ -1,0 +1,154 @@
+extends Node
+## Прогон сцен без окна: make smoke. Тестовая комната и каждая игра каталога проходятся
+## ботом в обоих режимах, а игры каталога — ещё и без ввода в Ритме и «как человек»
+## в Ожидании: жест через реакцию после начала призыва (регрессия «мёртвой зоны»). Проверяет, что
+## прохождение доходит до конца, бот получает высокий счёт, а результат записан
+## в прогресс и принят MockApi. Код выхода 1 при любой проблеме.
+## Профиль — во временной папке: make передаёт --profile-dir.
+
+const GREYBOX := "res://minigames/greybox/greybox.tscn"
+const CUE_LIMIT := 4
+const TIMEOUT_S := 45.0
+const BOT_MIN_SCORE := 0.85
+
+var _bot := SmokeBot.new()
+var _game: MiniGameBase
+var _bot_enabled := true
+var _reactive := false
+## Не пусто — ручные уровни вместо бота (жесты в меню).
+var _manual := PackedFloat32Array()
+var _failures: Array[String] = []
+
+
+func _ready() -> void:
+	EmgInput.set_source(_bot)
+	_run_all.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if not _manual.is_empty():
+		_bot.levels = _manual
+	elif _game != null and is_instance_valid(_game) and _bot_enabled:
+		_bot.levels = SmokeBot.desired_levels(_game, _reactive)
+	else:
+		_bot.levels = PackedFloat32Array([0.0, 0.0])
+
+
+func _run_all() -> void:
+	for mode: Tempo.Mode in [Tempo.Mode.WAIT, Tempo.Mode.RHYTHM]:
+		await _case_greybox(mode)
+	for entry in App.catalog.entries:
+		for mode: Tempo.Mode in [Tempo.Mode.WAIT, Tempo.Mode.RHYTHM]:
+			await _case_hosted(entry, mode, true)
+		await _case_hosted(entry, Tempo.Mode.WAIT, true, true)
+		await _case_hosted(entry, Tempo.Mode.RHYTHM, false)
+	await _case_quick_mode_switch(App.catalog.entries[0])
+	print("")
+	if _failures.is_empty():
+		print("Прогон сцен: всё прошло")
+	else:
+		print("Прогон сцен: проблем %d" % _failures.size())
+		for failure in _failures:
+			print("  ✗ " + failure)
+	var profile_dir := App.store.root
+	if profile_dir != App.DEFAULT_PROFILE_DIR:
+		LocalStore.remove_dir(profile_dir)
+	# Дать доиграть последним звукам: выход посреди звука движок считает утечкой.
+	await get_tree().create_timer(0.5).timeout
+	get_tree().quit(1 if not _failures.is_empty() else 0)
+
+
+func _case_greybox(mode: Tempo.Mode) -> void:
+	var label := "greybox / %s / бот" % Tempo.mode_key(mode)
+	var game: MiniGameBase = (load(GREYBOX) as PackedScene).instantiate()
+	game.autostart = false
+	game.configure(Chart.load_file(game.chart_path).derive(1.0, 1.0, CUE_LIMIT), DifficultySettings.new())
+	add_child(game)
+	game.start_run(mode)
+	var run := await _await_run(game, true)
+	_check_run(label, run, true)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func _case_hosted(entry: MinigameEntry, mode: Tempo.Mode, bot: bool, reactive: bool = false) -> void:
+	var who := ("бот на призыв" if reactive else "бот") if bot else "без ввода"
+	var label := "%s / %s / %s" % [entry.id, Tempo.mode_key(mode), who]
+	_reactive = reactive
+	var runs_before := App.progress.runs_of(entry.id)
+	var sessions_before := (App.api as MockApi).session_count(App.profile.id)
+	App.prepare_launch(entry.id, mode, {"cue_limit": CUE_LIMIT})
+	var host: Node = (load(App.HOST_SCENE) as PackedScene).instantiate()
+	add_child(host)
+	var run := await _await_run(host.get("game"), bot)
+	_check_run(label, run, bot)
+	if run != null:
+		await get_tree().process_frame
+		if App.progress.runs_of(entry.id) != runs_before + 1:
+			_failures.append("%s: прохождение не записано в прогресс" % label)
+		if App.sync.size() != 0:
+			_failures.append("%s: сессия осталась в очереди" % label)
+		if (App.api as MockApi).session_count(App.profile.id) != sessions_before + 1:
+			_failures.append("%s: MockApi не принял сессию" % label)
+	host.queue_free()
+	await get_tree().process_frame
+
+
+## Итоги: «Разжать» и «Сжать» сразу после показа — новая игра в другом режиме.
+## Регрессия: меню глотало жесты первые 0,7 с, и игра перезапускалась в том же режиме.
+func _case_quick_mode_switch(entry: MinigameEntry) -> void:
+	var label := "%s / итоги: сразу «Разжать» и «Сжать» — смена режима" % entry.id
+	App.prepare_launch(entry.id, Tempo.Mode.WAIT, {"cue_limit": 1})
+	var host: Node = (load(App.HOST_SCENE) as PackedScene).instantiate()
+	add_child(host)
+	var run := await _await_run(host.get("game"), true)
+	if run == null:
+		_failures.append("%s: прохождение не закончилось" % label)
+	else:
+		await _gesture(Emg.B)
+		await _gesture(Emg.A)
+		var game: MiniGameBase = host.get("game")
+		if host.get("mode") != Tempo.Mode.RHYTHM or game == null or game.tempo_mode != Tempo.Mode.RHYTHM or not game.is_running():
+			_failures.append("%s: режим не сменился" % label)
+			print("✗ " + label)
+		else:
+			print("✓ " + label)
+	host.queue_free()
+	await get_tree().process_frame
+
+
+func _gesture(ch: int) -> void:
+	_manual = PackedFloat32Array([0.0, 0.0])
+	_manual[ch] = SmokeBot.PRESS
+	await get_tree().create_timer(0.2).timeout
+	_manual[ch] = 0.0
+	await get_tree().create_timer(0.15).timeout
+	_manual = PackedFloat32Array()
+
+
+func _await_run(game: MiniGameBase, bot: bool) -> RunResult:
+	if game == null:
+		return null
+	_game = game
+	_bot_enabled = bot
+	var deadline := Time.get_ticks_msec() + int(TIMEOUT_S * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if game.sequencer != null and game.sequencer.is_finished():
+			_game = null
+			return game.sequencer.run
+		await get_tree().process_frame
+	_game = null
+	return null
+
+
+func _check_run(label: String, run: RunResult, bot: bool) -> void:
+	if run == null:
+		_failures.append("%s: прохождение не закончилось за %d с" % [label, TIMEOUT_S])
+		print("✗ " + label)
+		return
+	print("%s %s: %s, счёт %d%%, лишних жестов %d" % [
+		"✓" if not bot or run.score() >= BOT_MIN_SCORE else "✗",
+		label, RunResult.rating_label(run.rating()), roundi(run.score() * 100.0), run.false_activations,
+	])
+	if bot and run.score() < BOT_MIN_SCORE:
+		_failures.append("%s: бот набрал %d%% — судьи или сцена работают не так" % [label, roundi(run.score() * 100.0)])

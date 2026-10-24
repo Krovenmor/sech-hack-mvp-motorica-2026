@@ -22,6 +22,7 @@ func _initialize() -> void:
 			total += 1
 			var test: TestCase = script.new()
 			test.call(method_name)
+			test.cleanup()
 			if test.assertions == 0:
 				test.failures.append("ни одной проверки — тест упал до первой проверки?")
 			if test.failures.is_empty():

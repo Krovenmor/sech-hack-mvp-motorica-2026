@@ -6,6 +6,21 @@ extends RefCounted
 var failures: Array[String] = []
 var assertions := 0
 
+var _temp_dirs: Array[String] = []
+
+
+## Пустая папка в user:// для теста; раннер удаляет её после теста.
+func temp_dir() -> String:
+	var path := "user://tests/%d_%d" % [Time.get_ticks_usec(), randi()]
+	DirAccess.make_dir_recursive_absolute(path)
+	_temp_dirs.append(path)
+	return path
+
+
+func cleanup() -> void:
+	for path in _temp_dirs:
+		LocalStore.remove_dir(path)
+
 
 func assert_true(condition: bool, message: String = "ожидалось true") -> void:
 	assertions += 1

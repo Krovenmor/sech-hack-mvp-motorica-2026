@@ -1,0 +1,20 @@
+{
+  "minigames": [
+    {
+      "id": "high_five",
+      "title": "Дай пять!",
+      "scene": "res://minigames/high_five/high_five.tscn",
+      "curve": "res://data/curves/high_five.json",
+      "reviews": "res://data/reviews/high_five.json",
+      "chart": "high_five.d1"
+    },
+    {
+      "id": "cat_hugging",
+      "title": "Котообнимашки",
+      "scene": "res://minigames/cat_hugging/cat_hugging.tscn",
+      "curve": "res://data/curves/cat_hugging.json",
+      "reviews": "res://data/reviews/cat_hugging.json",
+      "chart": "cat_hugging.d1"
+    }
+  ]
+}

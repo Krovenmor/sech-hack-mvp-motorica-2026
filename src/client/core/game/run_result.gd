@@ -5,6 +5,7 @@ extends RefCounted
 enum Rating { TRY_AGAIN, OK, SUPERB, PERFECT }
 
 const RATING_LABELS := ["Ещё разок?", "Норм", "Супер", "Идеально"]
+const RATING_KEYS := ["try_again", "ok", "superb", "perfect"]
 ## Вклад «Хорошо» в счёт относительно «Отлично».
 const GOOD_WEIGHT := 0.6
 const OK_FROM := 0.6
@@ -17,6 +18,10 @@ var mode: Tempo.Mode
 var entries: Array[Dictionary] = []
 ## Чистые жесты вне подсказок: фальстарты и срабатывания в покое.
 var false_activations := 0
+## Страховка снижала порог: [{t, channel, threshold}] (ГДД 4.4).
+var assists: Array[Dictionary] = []
+var started_unix := 0
+var duration_s := 0.0
 
 
 func _init(p_chart_id: String = "", p_minigame: String = "", p_mode: Tempo.Mode = Tempo.Mode.WAIT) -> void:
@@ -70,12 +75,14 @@ func error_counts() -> Dictionary:
 
 
 ## Медиана метрики по подсказкам, где она есть; NAN, если нигде нет.
-func median_metric(key: String) -> float:
+## absolute — медиана модулей (точность без знака «рано / поздно»).
+func median_metric(key: String, absolute: bool = false) -> float:
 	var values: Array[float] = []
 	for entry in entries:
 		var metrics: Dictionary = (entry.result as CueResult).metrics
 		if metrics.has(key):
-			values.append(float(metrics[key]))
+			var value := float(metrics[key])
+			values.append(absf(value) if absolute else value)
 	if values.is_empty():
 		return NAN
 	values.sort()
@@ -97,9 +104,12 @@ func to_dict() -> Dictionary:
 	return {
 		"chart_id": chart_id,
 		"minigame": minigame,
-		"mode": mode,
+		"mode": Tempo.mode_key(mode),
+		"started_unix": started_unix,
+		"duration_s": duration_s,
 		"score": score(),
-		"rating": rating(),
+		"rating": RATING_KEYS[rating()],
 		"false_activations": false_activations,
+		"assists": assists,
 		"cues": cues,
 	}

@@ -1,0 +1,22 @@
+{
+  "id": "cat_hugging.d1",
+  "minigame": "cat_hugging",
+  "version": 1,
+  "bpm": 90,
+  "lead_beats": 2,
+  "sync": "cues",
+  "music": "living_room",
+  "skills": ["hold", "relax"],
+  "cues": [
+    {"beat": 4, "gesture": "hold", "ch": "A", "hold_beats": 2, "hold_s": 1.2},
+    {"beat": 10, "gesture": "hold", "ch": "A", "hold_beats": 3, "hold_s": 1.6},
+    {"beat": 17, "gesture": "none"},
+    {"beat": 21, "gesture": "hold", "ch": "A", "hold_beats": 2, "hold_s": 1.2},
+    {"beat": 27, "gesture": "hold", "ch": "A", "hold_beats": 4, "hold_s": 2.0},
+    {"beat": 35, "gesture": "hold", "ch": "A", "hold_beats": 3, "hold_s": 1.6},
+    {"beat": 42, "gesture": "none"},
+    {"beat": 46, "gesture": "hold", "ch": "A", "hold_beats": 4, "hold_s": 2.4},
+    {"beat": 54, "gesture": "hold", "ch": "A", "hold_beats": 2, "hold_s": 1.2},
+    {"beat": 60, "gesture": "hold", "ch": "A", "hold_beats": 5, "hold_s": 3.0}
+  ]
+}

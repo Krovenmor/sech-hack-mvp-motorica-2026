@@ -1,8 +1,9 @@
 class_name Conductor
 extends Node
-## Часы прохождения в Ритме: время трека в секундах и доли.
-## Идут по системному таймеру и подстраиваются под позицию трека, если он есть.
-## Без трека может отбивать доли метрономом.
+## Часы прохождения в Ритме: время в секундах и доли.
+## Идут по системному таймеру со сдвигом на задержку вывода звука: игрок слышит
+## призыв и метроном позже, чем игра их запустила. В играх «по музыке» часы
+## дополнительно подстраиваются под позицию трека. Без трека могут отбивать метроном.
 
 signal beat(index: int)
 
@@ -26,12 +27,15 @@ var _last_beat := 0
 
 
 func _ready() -> void:
+	AudioBuses.ensure()
 	_player = AudioStreamPlayer.new()
+	_player.bus = AudioBuses.MUSIC
 	add_child(_player)
 	_click_player = AudioStreamPlayer.new()
+	_click_player.bus = AudioBuses.SFX
 	add_child(_click_player)
-	_click = _make_click(1000.0)
-	_click_accent = _make_click(1600.0)
+	_click = Tones.click(1000.0)
+	_click_accent = Tones.click(1600.0)
 
 
 func configure(p_bpm: float, p_offset_s: float = 0.0, stream: AudioStream = null) -> void:
@@ -41,7 +45,7 @@ func configure(p_bpm: float, p_offset_s: float = 0.0, stream: AudioStream = null
 
 
 func start() -> void:
-	_latency_s = AudioServer.get_output_latency() if _player.stream != null else 0.0
+	_latency_s = AudioServer.get_output_latency()
 	_start_usec = Time.get_ticks_usec()
 	_last_beat = floori(beat_at(time_now())) - 1
 	_running = true
@@ -95,20 +99,3 @@ func _resync() -> void:
 	var drift := audio_t - time_now()
 	if absf(drift) > RESYNC_THRESHOLD_S:
 		_start_usec -= roundi(drift * 1e6)
-
-
-static func _make_click(freq: float, duration_s: float = 0.04) -> AudioStreamWAV:
-	var rate := 44100
-	var count := int(rate * duration_s)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i in count:
-		var t := float(i) / rate
-		var s := sin(TAU * freq * t) * exp(-t * 80.0) * 0.5
-		data.encode_s16(i * 2, int(s * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = data
-	return wav

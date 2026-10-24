@@ -3,6 +3,12 @@ extends RefCounted
 ## Чарт мини-игры: темп и подсказки в долях. Один чарт играется во всех режимах
 ## темпа (ГДД 4.2), формат — ГДД 14.2.
 
+## Темп задают призывы персонажей, музыка — фон (как Ringside, ГДД 11).
+const SYNC_CUES := "cues"
+## Подсказки на долях трека — для игр «по музыке», после MVP.
+const SYNC_MUSIC := "music"
+const CHARTS_DIR := "res://data/charts"
+
 var id := ""
 var minigame := ""
 var version := 1
@@ -10,7 +16,9 @@ var bpm := 0.0
 ## Время доли 0 от начала трека, с.
 var offset_s := 0.0
 var music := ""
-## За сколько долей до подсказки игра её анонсирует (персонаж выходит на сцену).
+var sync := SYNC_CUES
+## За сколько долей до подсказки игра её анонсирует: персонаж выходит и звучит
+## призыв. В играх «по подсказкам» это длина призыва.
 var lead_beats := 1.0
 var skills: Array[String] = []
 var cues: Array[Cue] = []
@@ -29,6 +37,38 @@ func time_of(beat: float) -> float:
 	return offset_s + beat * seconds_per_beat()
 
 
+static func path_for(chart_id: String) -> String:
+	return CHARTS_DIR.path_join(chart_id + ".json")
+
+
+## Копия чарта под сложность: темп ×bpm_scale, удержания ×hold_scale, первые cue_limit
+## подсказок (0 — все). После удлинённых удержаний следующие подсказки сдвигаются,
+## чтобы паузы между ними сохранились.
+func derive(bpm_scale: float = 1.0, hold_scale: float = 1.0, cue_limit: int = 0) -> Chart:
+	var copy := Chart.new()
+	copy.id = id
+	copy.minigame = minigame
+	copy.version = version
+	copy.bpm = bpm * bpm_scale
+	copy.offset_s = offset_s
+	copy.music = music
+	copy.sync = sync
+	copy.lead_beats = lead_beats
+	copy.skills = skills.duplicate()
+	copy.errors = errors.duplicate()
+	var count := cues.size() if cue_limit <= 0 else mini(cue_limit, cues.size())
+	var shift := 0.0
+	for i in count:
+		var cue := cues[i].copy()
+		cue.beat += shift
+		if cue.gesture == Cue.Gesture.HOLD:
+			shift += cue.hold_beats * (hold_scale - 1.0)
+			cue.hold_beats *= hold_scale
+			cue.hold_s *= hold_scale
+		copy.cues.append(cue)
+	return copy
+
+
 static func from_dict(data: Dictionary) -> Chart:
 	var chart := Chart.new()
 	chart.id = str(data.get("id", ""))
@@ -38,6 +78,9 @@ static func from_dict(data: Dictionary) -> Chart:
 	chart.offset_s = float(data.get("offset_s", 0.0))
 	chart.music = str(data.get("music", ""))
 	chart.lead_beats = float(data.get("lead_beats", 1.0))
+	chart.sync = str(data.get("sync", SYNC_CUES))
+	if not chart.sync in [SYNC_CUES, SYNC_MUSIC]:
+		chart.errors.append("sync должен быть «%s» или «%s»" % [SYNC_CUES, SYNC_MUSIC])
 	for skill: Variant in data.get("skills", []):
 		chart.skills.append(str(skill))
 	if chart.id == "":

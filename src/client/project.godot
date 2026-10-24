@@ -13,7 +13,7 @@ config_version=5
 config/name="На все руки"
 config/description="Реабилитационная игра с управлением через ЭМГ-датчики"
 config/version="0.1.0"
-run/main_scene="res://minigames/greybox/greybox.tscn"
+run/main_scene="res://debug/launcher.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="navseruki"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 EmgInput="*res://core/emg/emg_input.gd"
+App="*res://core/app/app.gd"
 DebugOverlay="*res://debug/debug_overlay.gd"
 
 [display]

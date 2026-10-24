@@ -24,6 +24,7 @@ var run: RunResult
 
 ## Индекс подсказки → открытый, ещё не решённый судья.
 var _judges := {}
+var _resolved := {}
 var _resolved_count := 0
 var _started := false
 var _finished := false
@@ -71,6 +72,24 @@ func open_indices() -> Array:
 	return _judges.keys()
 
 
+## Ожидание: подсказка, которая сейчас анонсирована или открыта.
+func current_index() -> int:
+	return _current
+
+
+func is_cue_resolved(index: int) -> bool:
+	return _resolved.has(index)
+
+
+## Подсказка уже анонсирована, но ещё не открыта: жест сейчас был бы ранним.
+func awaiting_prompt() -> bool:
+	if not _started or _finished:
+		return false
+	if mode == Tempo.Mode.WAIT:
+		return _phase == WaitPhase.ANNOUNCE
+	return _next_open < _next_announce
+
+
 func update(t: float) -> void:
 	if not _started or _finished:
 		return
@@ -106,6 +125,7 @@ func on_levels(t: float, levels: PackedFloat32Array) -> void:
 	if not _started or _finished:
 		return
 	for open: CueJudge in _judges.values():
+		open.observe(levels)
 		open.on_levels(t, levels)
 	_collect(t)
 
@@ -190,6 +210,7 @@ func _collect(t: float) -> void:
 		if not open.is_resolved():
 			continue
 		_judges.erase(index)
+		_resolved[index] = true
 		_resolved_count += 1
 		run.add(index, chart.cues[index], open.result)
 		cue_resolved.emit(index, open.result)

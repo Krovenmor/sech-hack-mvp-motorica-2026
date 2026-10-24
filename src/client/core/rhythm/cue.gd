@@ -22,6 +22,18 @@ var zone := Vector2.ZERO
 var extra := {}
 
 
+func copy() -> Cue:
+	var cue := Cue.new()
+	cue.beat = beat
+	cue.gesture = gesture
+	cue.channel = channel
+	cue.hold_beats = hold_beats
+	cue.hold_s = hold_s
+	cue.zone = zone
+	cue.extra = extra.duplicate(true)
+	return cue
+
+
 func hold_seconds(mode: Tempo.Mode, seconds_per_beat: float) -> float:
 	if mode == Tempo.Mode.WAIT and hold_s > 0.0:
 		return hold_s

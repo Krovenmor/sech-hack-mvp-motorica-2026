@@ -221,6 +221,15 @@ func test_grade_wait_retry_then_success() -> void:
 	_check(judge, GOOD, &"over")
 
 
+func test_window_peak_is_recorded() -> void:
+	var judge := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
+	judge.observe(PackedFloat32Array([0.15, 0.4]))
+	judge.observe(PackedFloat32Array([0.12, 0.0]))
+	judge.update(10.2)
+	_check(judge, MISS, &"no_input")
+	assert_near(judge.result.metrics.window_peak, 0.15, 1e-6, "пик своего канала, пока подсказка открыта")
+
+
 # --- Ловушка ---
 
 func test_trap_rhythm() -> void:

@@ -55,6 +55,16 @@ func test_reports_errors() -> void:
 		assert_true(text.contains(fragment), "есть ошибка про «%s»: %s" % [fragment, text])
 
 
+func test_sync_mode() -> void:
+	var data := _base()
+	data.cues = [{"beat": 0, "gesture": "none"}]
+	assert_eq(Chart.from_dict(data).sync, Chart.SYNC_CUES, "по умолчанию — по подсказкам")
+	data.sync = "music"
+	assert_eq(Chart.from_dict(data).sync, Chart.SYNC_MUSIC)
+	data.sync = "beat"
+	assert_true(not Chart.from_dict(data).is_valid(), "неизвестный sync — ошибка")
+
+
 func test_empty_chart_is_invalid() -> void:
 	assert_true(not Chart.from_dict(_base()).is_valid(), "без подсказок чарт некорректен")
 	assert_true(not Chart.load_file("res://data/charts/missing.json").is_valid(), "нет файла — некорректен")

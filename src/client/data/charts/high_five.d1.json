@@ -1,0 +1,24 @@
+{
+  "id": "high_five.d1",
+  "minigame": "high_five",
+  "version": 1,
+  "bpm": 100,
+  "lead_beats": 2,
+  "sync": "cues",
+  "music": "street",
+  "skills": ["isolation", "speed", "relax"],
+  "cues": [
+    {"beat": 4, "gesture": "tap", "ch": "B"},
+    {"beat": 7, "gesture": "tap", "ch": "A"},
+    {"beat": 10, "gesture": "tap", "ch": "B"},
+    {"beat": 13, "gesture": "none"},
+    {"beat": 16, "gesture": "tap", "ch": "A"},
+    {"beat": 19, "gesture": "tap", "ch": "B"},
+    {"beat": 22, "gesture": "tap", "ch": "A"},
+    {"beat": 25, "gesture": "none"},
+    {"beat": 28, "gesture": "tap", "ch": "B"},
+    {"beat": 31, "gesture": "tap", "ch": "B"},
+    {"beat": 34, "gesture": "tap", "ch": "A"},
+    {"beat": 37, "gesture": "tap", "ch": "A"}
+  ]
+}

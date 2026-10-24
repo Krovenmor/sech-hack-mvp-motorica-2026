@@ -20,6 +20,7 @@ var result: CueResult
 var failed_attempts := 0
 
 var _first_error: StringName = &""
+var _window_peak := PackedFloat32Array([0.0, 0.0])
 
 
 func _init(p_cue: Cue, p_mode: Tempo.Mode, p_timing: Timing, p_target: float) -> void:
@@ -70,12 +71,26 @@ func update(_t: float) -> void:
 	pass
 
 
+## Запоминает пик уровней, пока подсказка открыта: по нему видно, тянулся ли игрок
+## к порогу, даже если жест так и не включился.
+func observe(levels: PackedFloat32Array) -> void:
+	for ch in Emg.CHANNEL_COUNT:
+		_window_peak[ch] = maxf(_window_peak[ch], levels[ch])
+
+
+func window_peak(ch: int) -> float:
+	return _window_peak[ch]
+
+
 func _resolve(grade: CueResult.Grade, error: StringName = &"", metrics: Dictionary = {}) -> void:
 	if is_resolved():
 		return
 	if error == &"" and grade != PERFECT:
 		error = _first_error
-	result = CueResult.new(grade, error, failed_attempts, metrics)
+	var full := metrics.duplicate()
+	if cue.channel >= 0 and not full.has("window_peak"):
+		full["window_peak"] = _window_peak[cue.channel]
+	result = CueResult.new(grade, error, failed_attempts, full)
 
 
 ## Ошибка жеста: в Ритме подсказка проиграна, в Ожидании — неудачная попытка.

@@ -32,7 +32,7 @@ var _font: Font
 
 func _minigame_ready() -> void:
 	_font = ThemeDB.fallback_font
-	start_run(tempo_mode)
+	tempo_mode = App.preferred_mode
 
 
 func _minigame_process(delta: float) -> void:
@@ -51,6 +51,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			start_run(Tempo.Mode.RHYTHM if tempo_mode == Tempo.Mode.WAIT else Tempo.Mode.WAIT)
 		KEY_R:
 			start_run(tempo_mode)
+		KEY_ESCAPE:
+			get_tree().change_scene_to_file(App.LAUNCHER_SCENE)
 
 
 # --- Хуки ---
@@ -78,6 +80,8 @@ func _on_cue_event(index: int, cue: Cue, event_name: StringName, data: Dictionar
 			_popup("провал", COLOR_DIM, _popup_pos(cue) + Vector2(0, 40))
 		&"hint":
 			_hint_for = index
+		&"held_before_prompt":
+			_popup("Отпусти и повтори", COLOR_GRADE[1], _popup_pos(cue))
 
 
 func _on_cue_resolved(index: int, cue: Cue, result: CueResult) -> void:
@@ -90,7 +94,7 @@ func _on_cue_resolved(index: int, cue: Cue, result: CueResult) -> void:
 
 func _on_stray_onset(ch: int, clean: bool) -> void:
 	if clean:
-		_popup("лишний жест", COLOR_DIM, SQUARE_CENTERS[ch] + Vector2(0, -200))
+		_popup("рано" if cue_is_coming() else "лишний жест", COLOR_DIM, SQUARE_CENTERS[ch] + Vector2(0, -200))
 
 
 func _on_levels(levels: PackedFloat32Array) -> void:
@@ -147,7 +151,7 @@ func _draw_hud(view: Vector2) -> void:
 	var help := [
 		"Сжать (A): S слабо · D средне · F сильно · левый курок",
 		"Разжать (B): L слабо · K средне · J сильно · правый курок",
-		"M — режим · R — заново · F1 — отладка · F2 — источник",
+		"M — режим · R — заново · Esc — меню · F1 — отладка · F2 — источник",
 	]
 	for i in help.size():
 		_text(Vector2(view.x - 940, 56 + i * 32), help[i], 22, COLOR_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 900)

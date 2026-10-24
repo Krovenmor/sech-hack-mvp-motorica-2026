@@ -33,3 +33,24 @@ var grade_settle := 0.6
 var grade_overshoot := 0.03
 ## Уровень канала, ниже которого удержание считается провалом. По порогу канала.
 var dip_levels := PackedFloat32Array([0.2, 0.2])
+
+
+## Можно ли задать поле из кривой сложности: только числовые поля.
+static func is_tunable(key: String) -> bool:
+	var probe := Timing.new()
+	var value: Variant = probe.get(key)
+	return typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT
+
+
+## Применяет перекрытия из кривой сложности. Возвращает ключи, которых нет.
+func apply_overrides(overrides: Dictionary) -> Array[String]:
+	var unknown: Array[String] = []
+	for key: String in overrides:
+		var current: Variant = get(key)
+		if typeof(current) == TYPE_FLOAT:
+			set(key, float(overrides[key]))
+		elif typeof(current) == TYPE_INT:
+			set(key, roundi(float(overrides[key])))
+		else:
+			unknown.append(key)
+	return unknown

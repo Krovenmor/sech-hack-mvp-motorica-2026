@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://minigames/high_five/high_five.gd" id="1_high_five"]
+
+[node name="HighFive" type="Node2D"]
+script = ExtResource("1_high_five")
+chart_path = "res://data/charts/high_five.d1.json"

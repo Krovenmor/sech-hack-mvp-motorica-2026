@@ -86,6 +86,21 @@ func test_wait_run_is_sequential() -> void:
 	assert_eq(finished_run.count(CueResult.Grade.PERFECT), 2)
 
 
+func test_awaiting_prompt() -> void:
+	var wait := _sequencer([{"beat": 0, "gesture": "tap", "ch": "A"}], Tempo.Mode.WAIT)
+	assert_true(not wait.awaiting_prompt(), "до старта — нет")
+	wait.start(0.0)
+	assert_true(wait.awaiting_prompt(), "Ожидание: анонс идёт, подсказка закрыта")
+	_advance(wait, 0.0, Timing.new().announce_s + 0.02)
+	assert_true(not wait.awaiting_prompt(), "подсказка открылась")
+	var rhythm := _sequencer([{"beat": 2, "gesture": "tap", "ch": "A"}], Tempo.Mode.RHYTHM)
+	rhythm.start(0.0)
+	_advance(rhythm, 0.0, 1.5)
+	assert_true(rhythm.awaiting_prompt(), "Ритм: призыв звучит, окно ещё не открыто")
+	_advance(rhythm, 1.5, 1.9)
+	assert_true(not rhythm.awaiting_prompt(), "окно открыто")
+
+
 func test_wait_hint_after_long_idle() -> void:
 	var seq := _sequencer([{"beat": 0, "gesture": "tap", "ch": "A"}], Tempo.Mode.WAIT)
 	var timing := Timing.new()
