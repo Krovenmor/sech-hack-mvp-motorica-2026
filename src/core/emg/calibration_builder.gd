@@ -1,0 +1,66 @@
+class_name CalibrationBuilder
+extends RefCounted
+## Собирает калибровку из записанных фаз: покой (оба канала сразу)
+## и максимальные сокращения каждого канала по отдельности.
+
+## MVC — 90-й перцентиль сокращения: устойчиво к единичным всплескам.
+const MVC_PERCENTILE := 0.9
+
+var _rest: Array = [[], []]
+var _contraction: Array = [[], []]
+
+
+func add_rest(values: PackedFloat32Array) -> void:
+	for ch in Emg.CHANNEL_COUNT:
+		_rest[ch].append(values[ch])
+
+
+func add_contraction(ch: int, value: float) -> void:
+	_contraction[ch].append(value)
+
+
+func is_complete() -> bool:
+	for ch in Emg.CHANNEL_COUNT:
+		if _rest[ch].is_empty() or _contraction[ch].is_empty():
+			return false
+	return true
+
+
+## Каналы без записанной фазы сохраняют значения по умолчанию.
+func build() -> EmgCalibration:
+	var cal := EmgCalibration.new()
+	var rest_mean := cal.rest_mean
+	var rest_std := cal.rest_std
+	var mvc := cal.mvc
+	for ch in Emg.CHANNEL_COUNT:
+		var rest: Array = _rest[ch]
+		if not rest.is_empty():
+			rest_mean[ch] = _mean(rest)
+			rest_std[ch] = _std(rest, rest_mean[ch])
+		var contraction: Array = _contraction[ch]
+		if not contraction.is_empty():
+			mvc[ch] = maxf(_percentile(contraction, MVC_PERCENTILE), rest_mean[ch] + 1e-3)
+	cal.rest_mean = rest_mean
+	cal.rest_std = rest_std
+	cal.mvc = mvc
+	return cal
+
+
+static func _mean(values: Array) -> float:
+	var total := 0.0
+	for v: float in values:
+		total += v
+	return total / values.size()
+
+
+static func _std(values: Array, mean: float) -> float:
+	var total := 0.0
+	for v: float in values:
+		total += (v - mean) * (v - mean)
+	return sqrt(total / values.size())
+
+
+static func _percentile(values: Array, p: float) -> float:
+	var sorted := values.duplicate()
+	sorted.sort()
+	return sorted[roundi(p * (sorted.size() - 1))]

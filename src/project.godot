@@ -10,17 +10,33 @@ config_version=5
 
 [application]
 
-config/name="sech-hack-mvp-motorica-2026"
+config/name="На все руки"
+config/description="Реабилитационная игра с управлением через ЭМГ-датчики"
+config/version="0.1.0"
+run/main_scene="res://minigames/greybox/greybox.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="navseruki"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+EmgInput="*res://core/emg/emg_input.gd"
+DebugOverlay="*res://debug/debug_overlay.gd"
+
 [display]
 
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [physics]
 
+common/physics_ticks_per_second=120
 3d/physics_engine="Jolt Physics"
 
 [rendering]
@@ -28,3 +44,4 @@ window/stretch/aspect="expand"
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
