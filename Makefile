@@ -3,7 +3,7 @@ JAVA_HOME ?= /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export JAVA_HOME ANDROID_HOME
 
-PROJECT := src
+PROJECT := src/client
 BUILD := $(CURDIR)/build
 NAME := navseruki
 HEADLESS := $(GODOT) --headless --path $(PROJECT)

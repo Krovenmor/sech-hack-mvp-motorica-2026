@@ -6,16 +6,24 @@
 ## Структура
 
 ```
-src/                Godot 4.7 (клиент)
-  core/emg/         источники ЭМГ, нормализация, распознавание жестов, шина EmgInput
-  core/rhythm/      чарты, подсказки, Conductor
-  core/game/        судьи подсказок, секвенсор прохождения, MiniGameBase
-  minigames/        мини-игры (сейчас — тестовая комната greybox)
-  debug/            отладочный оверлей и график сигнала
-  data/charts/      чарты (JSON)
-  tests/            юнит-тесты
-Makefile            run / test / export
+src/
+  client/             Godot 4.7 — в редакторе открывать эту папку
+    core/emg/         источники ЭМГ, нормализация, распознавание жестов, шина EmgInput
+    core/rhythm/      чарты, подсказки, Conductor
+    core/game/        судьи подсказок, секвенсор прохождения, MiniGameBase
+    minigames/        мини-игры (сейчас — тестовая комната greybox)
+    debug/            отладочный оверлей и график сигнала
+    data/charts/      чарты (JSON)
+    tests/            юнит-тесты
+  server/             Go: API, кабинет, генератор демо-данных (этап 5)
+  contracts/          OpenAPI, JSON Schema и эталонные примеры — граница клиента и сервера (этап 5)
+  tools/              HTML-симулятор датчика, конвертер записей (этап 5)
+docs/                 кейс, ГДД, план реализации
+Makefile              run / test / export
 ```
+
+Ассеты (арт, музыка, голоса) до релиза живут на общем Google Drive и в git не попадают:
+`src/client/assets/` в `.gitignore`. Перед релизом строку из `.gitignore` убираем и коммитим ассеты.
 
 ## Команды
 

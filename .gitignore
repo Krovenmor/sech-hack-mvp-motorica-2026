@@ -29,3 +29,6 @@ mono_crash.*.json
 
 # VS code
 .vscode
+
+# Ассеты до релиза живут на Google Drive. Перед релизом строку убрать и закоммитить ассеты.
+/src/client/assets/
