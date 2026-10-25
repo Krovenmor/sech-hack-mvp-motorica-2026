@@ -32,3 +32,6 @@ mono_crash.*.json
 
 # Ассеты до релиза живут на Google Drive. Перед релизом строку убрать и закоммитить ассеты.
 /src/client/assets/
+
+# Mac OS
+.DS_STORE
