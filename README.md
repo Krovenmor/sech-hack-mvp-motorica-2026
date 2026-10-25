@@ -26,6 +26,7 @@ Makefile              run / test / export
 ```
 
 Ассеты (арт, музыка, голоса) до релиза живут на общем Google Drive и в git не попадают:
+`src/client/assets/visuals/<игра>/…` — спрайты и фоны, `src/client/assets/audio/<игра>/{background,cues,sfx}/…` — звук: фон, призывы, эффекты.
 `src/client/assets/` в `.gitignore`. Перед релизом строку из `.gitignore` убираем и коммитим ассеты.
 
 ## Команды
