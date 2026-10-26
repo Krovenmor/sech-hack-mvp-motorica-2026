@@ -8,11 +8,11 @@ BUILD := $(CURDIR)/build
 NAME := navseruki
 HEADLESS := $(GODOT) --headless --path $(PROJECT)
 
-.PHONY: run editor import test smoke export export-linux export-windows export-macos export-android clean
+.PHONY: run editor import test smoke drive-setup drive-pull drive-push drive-status export export-linux export-windows export-macos export-android clean
 
-## Запустить игру (главная сцена — тестовая комната)
+## Запустить игру (главная сцена — тестовая комната); make run LOG=debug — подробный журнал
 run:
-	$(GODOT) --path $(PROJECT)
+	$(GODOT) --path $(PROJECT) $(if $(LOG),-- --log=$(LOG))
 
 ## Открыть проект в редакторе
 editor:
@@ -34,6 +34,24 @@ smoke: import
 	status=$$?; cat $(BUILD)/smoke.log; \
 	if grep -q "SCRIPT ERROR" $(BUILD)/smoke.log; then echo "smoke: в выводе есть ошибки скриптов"; exit 1; fi; \
 	exit $$status
+
+## Ассеты ↔ общая папка Google Drive (rclone, src/tools/drive.sh). Один раз на машину:
+## make drive-setup — откроется вход в Google (другая папка — DRIVE_FOLDER=<ссылка>).
+## Копирование без удаления, более новый файл не перезаписывается; DRY=1 — только показать.
+drive-setup:
+	@src/tools/drive.sh setup "$(DRIVE_FOLDER)"
+
+## Drive → src/client/assets
+drive-pull:
+	@DRY=$(DRY) src/tools/drive.sh pull
+
+## src/client/assets → Drive
+drive-push:
+	@DRY=$(DRY) src/tools/drive.sh push
+
+## Чем локальные ассеты отличаются от Drive
+drive-status:
+	@src/tools/drive.sh status
 
 ## Все сборки в build/
 export: export-linux export-windows export-macos export-android

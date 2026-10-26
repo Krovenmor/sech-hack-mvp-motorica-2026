@@ -1,0 +1,21 @@
+# Что не синхронизируем с Google Drive (фильтр rclone, правила сверху вниз).
+# Файлы .import остаются: в них uid ресурсов и настройки импорта, без них ссылки
+# из .tres / .tscn пересоберутся заново.
+
+# Мусор macOS
+- .DS_Store
+- ._*
+- .Spotlight-V100/**
+- .Trashes/**
+- .fseventsd/**
+# Мусор Windows и Linux
+- Thumbs.db
+- desktop.ini
+- .directory
+# Временные и резервные файлы редакторов (Krita, офис и т. п.)
+- *~
+- *.tmp
+- *.bak
+- .~lock.*
+# Кэш Godot — пересобирается при импорте
+- .godot/**
