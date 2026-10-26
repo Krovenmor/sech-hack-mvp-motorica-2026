@@ -20,25 +20,53 @@ src/
     tests/            юнит-тесты
   server/             Go: API, кабинет, генератор демо-данных (этап 5)
   contracts/          OpenAPI, JSON Schema и эталонные примеры — граница клиента и сервера (этап 5)
-  tools/              HTML-симулятор датчика, конвертер записей (этап 5)
+  tools/              синхронизация ассетов с Google Drive; HTML-симулятор датчика, конвертер записей (этап 5)
 docs/                 кейс, ГДД, план реализации
 Makefile              run / test / export
 ```
 
 Ассеты (арт, музыка, голоса) до релиза живут на общем Google Drive и в git не попадают:
-`src/client/assets/visuals/<игра>/…` — спрайты и фоны, `src/client/assets/audio/<игра>/{background,cues,sfx}/…` — звук: фон, призывы, эффекты.
+`src/client/assets/visuals/<игра>/…` — спрайты и фоны, `src/client/assets/audio/<игра>/{background,cues,sfx}/…` — звук: фон, призывы, эффекты. У каждого призыва рядом `<имя>.json` с `{"timing": …}` — секунда файла, на которую приходится жест.
 `src/client/assets/` в `.gitignore`. Перед релизом строку из `.gitignore` убираем и коммитим ассеты.
+
+Синхронизация с Drive — через [rclone](https://rclone.org) (`brew install rclone`). Один раз на машину:
+`make drive-setup` — откроется браузер, войди в Google-аккаунт с доступом к общей папке (её id —
+в `src/tools/drive.sh`, папка приватная); токен хранится в конфиге rclone, не в репозитории. Дальше `make drive-pull`
+(Drive → локально), `make drive-push` (локально → Drive), `make drive-status` (что отличается);
+`DRY=1` — только показать. Копирование без удаления: удалённый или переименованный файл на другой
+стороне остаётся — его удаляем на Drive руками. Более новый файл с той стороны не перезаписывается.
+`.DS_Store` и прочий мусор не синхронизируются (`src/tools/drive-filter.txt`), файлы `.import` —
+синхронизируются: в них uid ресурсов.
+
+**Свой client_id.** Без него rclone ходит в Drive через общий OAuth-клиент с квотой на всех
+пользователей rclone: Drive отвечает «Rate limit exceeded», и даже пустой push иногда ждёт
+десятки секунд. К тому же общий клиент отключается в 2026 году. Свой клиент заводится один раз
+на команду (~10 минут):
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → новый проект.
+2. *APIs & Services → Library* → **Google Drive API** → *Enable*.
+3. *Google Auth Platform*: *Branding* — название и почта; *Audience* — **External**, затем
+   **Publish app** (в режиме Testing вход слетает каждые 7 дней). Проверка Google не нужна:
+   при входе будет предупреждение «приложение не проверено» → *Дополнительно → Перейти*.
+4. *Clients → Create client* → **Desktop app** → скопировать Client ID и Client secret.
+5. Положить их в `src/tools/drive.local` (в git не попадает; передать команде лично):
+   ```
+   DRIVE_CLIENT_ID=…apps.googleusercontent.com
+   DRIVE_CLIENT_SECRET=GOCSPX-…
+   ```
+6. `make drive-setup` — обновит remote и заново откроет вход.
 
 ## Команды
 
 | Команда | Что делает |
 |---|---|
-| `make run` | запустить игру |
+| `make run` | запустить игру; `make run LOG=debug` — подробный журнал |
 | `make editor` | открыть проект в редакторе |
 | `make test` | юнит-тесты без окна |
 | `make smoke` | прогон мини-игр ботом без окна (~1,5 мин), лог — `build/smoke.log` |
 | `make export` | сборки Linux, Windows, macOS, Android в `build/` |
 | `make export-<платформа>` | одна сборка: `linux`, `windows`, `macos`, `android` |
+| `make drive-pull` / `drive-push` / `drive-status` | ассеты ↔ Google Drive (см. выше) |
 
 Для Android нужны JDK 17 и Android SDK: пути по умолчанию заданы в Makefile, путь к Java
 дополнительно указывается в редакторе — *Editor Settings → Export → Android → Java SDK Path*.
@@ -54,4 +82,9 @@ Makefile              run / test / export
 
 Клавиши физические — раскладка не важна. В тестовой комнате: `M` — сменить режим
 (Ожидание / Ритм), `R` — заново, `F1` — отладочный оверлей, `F2` — сменить источник сигнала
-(эмулятор / синтетический демо-сигнал).
+(эмулятор / синтетический демо-сигнал), `F3` — журнал DEBUG / INFO.
+
+Оверлей (`F1`) показывает график сигнала, под ним на той же оси — таймлайн прохождения: окна
+ввода (тёмная часть — «Отлично», белая черта — доля), жесты со смещением от доли и звуки
+от момента, когда их слышно, до конца. Журнал (`Log`: DEBUG / INFO / ERROR) пишется в консоль
+и в `user://logs/godot.log`; в DEBUG — каждая подсказка, жест и звук со временем прохождения `t=`.
