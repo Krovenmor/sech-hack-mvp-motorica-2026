@@ -32,6 +32,11 @@ mono_crash.*.json
 
 # Ассеты до релиза живут на Google Drive. Перед релизом строку убрать и закоммитить ассеты.
 /src/client/assets/
+# Свой OAuth-клиент Google для make drive-* (секрет — не в git)
+/src/tools/drive.local
 
-# Mac OS
-.DS_STORE
+# Мусор ОС
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
