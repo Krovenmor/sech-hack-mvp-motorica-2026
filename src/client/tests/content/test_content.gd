@@ -2,6 +2,9 @@ extends TestCase
 ## Целостность данных игры: каталог, чарты, кривые, отзывы ссылаются друг на друга
 ## без ошибок. Ловит опечатки в JSON до запуска игры.
 
+## Окна Ритма — сложность, у игр каталога задаются кривой явно.
+const RHYTHM_WINDOWS := ["perfect", "perfect_late", "good", "good_late"]
+
 
 func test_all_charts_are_valid() -> void:
 	var dir := DirAccess.open(Chart.CHARTS_DIR)
@@ -37,3 +40,8 @@ func test_catalog_entries_are_complete() -> void:
 			assert_eq(chart.minigame, entry.id, "%s: чарт %s от этой игры" % [entry.id, chart_id])
 			assert_true(curve.skill in chart.skills, "%s: навык кривой %s тренируется чартом %s" % [entry.id, curve.skill, chart_id])
 			assert_true(Timing.new().apply_overrides(settings.timing).is_empty(), "%s, уровень %d: поля Timing" % [entry.id, level])
+			for key: String in RHYTHM_WINDOWS:
+				assert_true(settings.timing.has(key), "%s, уровень %d: окно %s задано в кривой, а не по умолчанию" % [entry.id, level, key])
+			var timing := Timing.new()
+			timing.apply_overrides(settings.timing)
+			assert_true(timing.perfect <= timing.good and timing.perfect_late <= timing.good_late, "%s, уровень %d: «Отлично» внутри «Хорошо»" % [entry.id, level])

@@ -8,13 +8,14 @@ extends Node2D
 
 signal run_finished(run: RunResult)
 
-const MUSIC_PATH := "res://assets/%s/music/%s.ogg"
-
 @export_file("*.json") var chart_path := ""
 @export var tempo_mode: Tempo.Mode = Tempo.Mode.WAIT
 @export var autostart := true
 ## Отбивать доли щелчком в Ритме (тестовая комната).
 @export var metronome := false
+## Ритм: сколько звучит самый длинный записанный призыв игры до жеста (SoundBank.call_lead) —
+## игра задаёт в _minigame_ready, анонс приходит не позже этого до доли.
+var call_lead_s := 0.0
 
 var chart: Chart
 var difficulty := DifficultySettings.new()
@@ -29,6 +30,12 @@ var _run_started_usec := 0
 ## Ожидание: когда анонсирована подсказка — от этого считается момент ответа.
 var _announced_at := {}
 var _scheduled: Array[Dictionary] = []
+## Подсказка → после какого момента её призыв больше не звучит (stop_call).
+var _call_cut_after := {}
+## Подсказка → {player, gesture_at}: звучащая записанная фраза призыва и момент жеста в ней.
+var _calls := {}
+## Подсказка → номер последнего призыва: звук прежнего (до смены жеста) уже не запускается.
+var _call_ids := {}
 var _music: AudioStreamPlayer
 
 
@@ -47,7 +54,7 @@ func _ready() -> void:
 	if chart == null and chart_path != "":
 		chart = Chart.load_file(chart_path)
 		if not chart.is_valid():
-			push_error("Чарт %s: %s" % [chart_path, "; ".join(PackedStringArray(chart.errors))])
+			Log.error("run", "чарт %s: %s" % [chart_path, "; ".join(PackedStringArray(chart.errors))])
 	_minigame_ready()
 	if autostart and chart != null and chart.is_valid():
 		start_run(tempo_mode)
@@ -84,12 +91,19 @@ func response_moment(index: int) -> float:
 
 
 ## Когда звучит призыв и персонаж показывает, что делать. В Ритме — за lead_beats до
-## ответа: призыв задаёт счёт. В Ожидании — в момент открытия подсказки: приглашение
-## к жесту не должно появляться раньше, чем жест засчитается.
+## ответа (или дольше, если записанный призыв длиннее, call_lead_s): призыв задаёт счёт.
+## В Ожидании — в момент открытия подсказки: приглашение к жесту не должно появляться
+## раньше, чем жест засчитается.
 func call_start(index: int) -> float:
 	if tempo_mode == Tempo.Mode.RHYTHM:
-		return response_moment(index) - chart.lead_beats * chart.seconds_per_beat()
+		return response_moment(index) - sequencer.call_lead()
 	return response_moment(index)
+
+
+## Отменить подсказку, пока она не открыта: персонажа нет на месте.
+func skip_cue(index: int) -> void:
+	if sequencer != null:
+		sequencer.skip(index)
 
 
 ## Подсказка анонсирована, но ещё не открыта — жест сейчас ранний.
@@ -105,30 +119,145 @@ func schedule(at: float, action: Callable) -> void:
 	_scheduled.insert(i, {"at": at, "action": action})
 
 
-func play_sound(stream: AudioStream, bus: StringName = AudioBuses.VOICE) -> void:
-	if stream == null:
+## Призыв к подсказке index (CallPhrase). Записанная фраза: в Ритме — так, чтобы её timing
+## пришёлся на долю ответа, в Ожидании — с открытия подсказки. Если её начало уже прошло
+## (позднее расписание, смена жеста у «хитреца»), она играет с нужного места файла.
+## Заглушка — слог на каждой доле призыва. Звук запускается раньше на задержку вывода,
+## чтобы его было слышно ровно в срок.
+func schedule_call(index: int, phrase: CallPhrase) -> void:
+	if phrase == null:
 		return
+	var call_id := int(_call_ids.get(index, 0)) + 1
+	_call_ids[index] = call_id
+	_call_cut_after.erase(index)
+	var moment := response_moment(index)
+	var lead := AudioServer.get_output_latency()
+	if phrase.is_recorded():
+		var start := moment + phrase.start_offset(tempo_mode)
+		schedule(start - lead, _play_call.bind(index, call_id, phrase, start))
+		return
+	for at in phrase.beats(tempo_mode, chart.seconds_per_beat(), chart.lead_beats):
+		schedule(moment + at - lead, _play_call_syllable.bind(index, call_id, phrase.stream, moment + at))
+
+
+## Персонаж перестаёт звать: звучащая фраза призыва затихает, слоги заглушки впереди
+## отменяются. Если до момента жеста не дальше окна good (в Ритме жест чуть раньше доли),
+## призыв доигрывает. force — без исключения (смена жеста у «хитреца»).
+func stop_call(index: int, force: bool = false) -> void:
+	var cut_after := now() + (0.0 if force else timing.good)
+	_call_cut_after[index] = cut_after
+	var playing: Dictionary = _calls.get(index, {})
+	if not playing.is_empty() and float(playing.gesture_at) > cut_after:
+		_fade_out(playing.player)
+		_calls.erase(index)
+
+
+func play_sound(stream: AudioStream, bus: StringName = AudioBuses.VOICE, from: float = 0.0, length: float = INF) -> void:
+	_start_sound(stream, bus, from, length, NAN)
+
+
+## Через сколько после play() звук слышно: задержка вывода и время до ближайшего замеса.
+func audio_delay() -> float:
+	return AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix()
+
+
+## Момент таймлайна t в секундах Time.get_ticks_usec() — ось отладочного таймлайна.
+func ticks_at(t: float) -> float:
+	if tempo_mode == Tempo.Mode.RHYTHM:
+		return conductor.usec_at(t) / 1e6
+	return _wait_start_usec / 1e6 + t
+
+
+## start — когда по таймлайну должно быть слышно начало файла.
+func _play_call(index: int, call_id: int, phrase: CallPhrase, start: float) -> void:
+	var gesture_at := start + phrase.timing
+	if call_id != _call_ids.get(index) or gesture_at > float(_call_cut_after.get(index, INF)):
+		Log.debug("audio", "#%d призыв отменён: персонаж уже не зовёт" % index)
+		return
+	# Звук будет слышен через audio_delay(), а кадр мог запоздать — догоняем по файлу,
+	# чтобы timing прозвучал ровно на доле.
+	var delay := audio_delay()
+	var late := maxf(0.0, now() + delay - start)
+	var player := _start_sound(phrase.stream, AudioBuses.VOICE, late, INF, gesture_at, delay)
+	if player != null:
+		_calls[index] = {"player": player, "gesture_at": gesture_at}
+
+
+func _play_call_syllable(index: int, call_id: int, stream: AudioStream, at: float) -> void:
+	if call_id != _call_ids.get(index) or at > float(_call_cut_after.get(index, INF)):
+		return
+	_start_sound(stream, AudioBuses.VOICE, 0.0, INF, at)
+
+
+func _fade_out(player: AudioStreamPlayer) -> void:
+	if not is_instance_valid(player):
+		return
+	var tween := create_tween()
+	tween.tween_property(player, "volume_db", -60.0, 0.06)
+	tween.tween_callback(_end_sound.bind(player))
+
+
+## marker — когда по таймлайну слышно отмеченный момент звука (жест в призыве; NAN — нет).
+## delay — audio_delay(), посчитанная один раз: время до замеса изредка скачет даже внутри кадра.
+func _start_sound(stream: AudioStream, bus: StringName, from: float, length: float, marker: float, delay: float = NAN) -> AudioStreamPlayer:
+	if stream == null or length <= 0.0:
+		return null
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.bus = bus
 	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+	player.finished.connect(_end_sound.bind(player))
+	# Игру удалили посреди звука («Ещё раз», меню) — плеер уходит вместе с ней.
+	var id := player.get_instance_id()
+	player.tree_exiting.connect(func() -> void: TimelineTrace.sound_ended(id, TimelineTrace.now() + AudioServer.get_output_latency()))
+	player.play(from)
+	if length < INF:
+		schedule(now() + length, _end_sound.bind(player))
+	if is_nan(delay):
+		delay = audio_delay()
+	var sound_name := _sound_name(stream)
+	TimelineTrace.sound_started(id, sound_name, bus, TimelineTrace.now() + delay, _trace_time(marker))
+	if Log.enabled(Log.Level.DEBUG):
+		var mark := "" if is_nan(marker) else ", жест в t=%.3f" % marker
+		Log.debug("audio", "%s ▶ с %.3f с файла, слышно с t=%.3f%s" % [sound_name, from, now() + delay, mark])
+	return player
+
+
+func _end_sound(player: AudioStreamPlayer) -> void:
+	if not is_instance_valid(player) or player.is_queued_for_deletion():
+		return
+	var heard := audio_delay()
+	TimelineTrace.sound_ended(player.get_instance_id(), TimelineTrace.now() + heard)
+	Log.debug("audio", "%s ■ слышно до t=%.3f" % [_sound_name(player.stream), now() + heard])
+	player.queue_free()
+
+
+static func _sound_name(stream: AudioStream) -> String:
+	if stream.resource_path != "":
+		return stream.resource_path.get_file()
+	return stream.resource_name if stream.resource_name != "" else "синт"
 
 
 func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 	if chart == null or not chart.is_valid():
-		push_error("Нет корректного чарта для запуска")
+		Log.error("run", "нет корректного чарта для запуска")
 		return
 	stop_run()
 	tempo_mode = mode
 	_apply_difficulty()
 	sequencer = CueSequencer.new(chart, mode, timing)
+	sequencer.call_lead_s = call_lead_s
+	# Отладочный таймлайн и журнал — раньше хуков игры, чтобы записи шли до её реакции.
+	sequencer.cue_event.connect(_trace_cue_event)
+	sequencer.cue_resolved.connect(_trace_cue_resolved)
+	sequencer.cue_skipped.connect(_trace_cue_skipped)
+	sequencer.stray_onset.connect(_trace_stray_onset)
 	sequencer.cue_announced.connect(_on_sequencer_announced)
 	sequencer.cue_prompted.connect(_on_sequencer_prompted)
+	sequencer.cue_skipped.connect(func(i: int) -> void: _on_cue_skipped(i, chart.cues[i]))
 	sequencer.cue_event.connect(func(i: int, event_name: StringName, data: Dictionary) -> void: _on_cue_event(i, chart.cues[i], event_name, data))
 	sequencer.cue_resolved.connect(func(i: int, result: CueResult) -> void: _on_cue_resolved(i, chart.cues[i], result))
-	sequencer.stray_onset.connect(func(ch: int, _t: float, clean: bool) -> void: _on_stray_onset(ch, clean))
+	sequencer.stray_onset.connect(func(ch: int, _t: float, clean: bool, offset: float) -> void: _on_stray_onset(ch, clean, offset))
 	sequencer.finished.connect(_on_sequencer_finished)
 	_run_started_unix = int(Time.get_unix_time_from_system())
 	_run_started_usec = Time.get_ticks_usec()
@@ -137,26 +266,42 @@ func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 		conductor.configure(chart.bpm, chart.offset_s, synced)
 		conductor.metronome = metronome
 		conductor.start()
+		TimelineTrace.set_beats(ticks_at(chart.time_of(0.0)), chart.seconds_per_beat())
 	else:
 		_wait_start_usec = _run_started_usec
+		TimelineTrace.set_beats(NAN, 0.0)
+	Log.info("run", "%s · %s: чарт %s, уровень %d, %d BPM, подсказок %d, порог %.2f" % [
+		chart.minigame, Tempo.mode_key(mode), chart.id, difficulty.level, roundi(chart.bpm), chart.cues.size(), difficulty.on_threshold,
+	])
+	Log.debug("run", "окна Ритма: «Отлично» −%.2f…+%.2f, «Хорошо» −%.2f…+%.2f; задержка вывода %.0f мс" % [
+		timing.perfect, timing.perfect_late, timing.good, timing.good_late, AudioServer.get_output_latency() * 1000.0,
+	])
 	_start_music(mode)
 	_on_run_started()
 	sequencer.start(now())
 
 
+func _exit_tree() -> void:
+	TimelineTrace.close_open(TimelineTrace.now())
+
+
 func stop_run() -> void:
+	TimelineTrace.close_open(TimelineTrace.now())
 	sequencer = null
 	conductor.stop()
 	_music.stop()
 	_scheduled.clear()
 	_announced_at.clear()
+	_call_cut_after.clear()
+	_calls.clear()
+	_call_ids.clear()
 
 
 func _apply_difficulty() -> void:
 	timing = Timing.new()
 	var unknown := timing.apply_overrides(difficulty.timing)
 	if not unknown.is_empty():
-		push_warning("Неизвестные поля Timing в сложности: %s" % [unknown])
+		Log.error("run", "неизвестные поля Timing в сложности: %s" % [unknown])
 	var thresholds := PackedFloat32Array([difficulty.on_threshold, difficulty.on_threshold])
 	for ch in Emg.CHANNEL_COUNT:
 		EmgInput.recognizer.set_on_threshold(ch, thresholds[ch])
@@ -177,8 +322,8 @@ func _start_music(mode: Tempo.Mode) -> void:
 func _music_stream() -> AudioStream:
 	if chart.music == "":
 		return null
-	var path := MUSIC_PATH % [chart.minigame, chart.music]
-	if not ResourceLoader.exists(path):
+	var path := Assets.audio(chart.minigame, "background", chart.music)
+	if path == "":
 		return null
 	var stream: AudioStream = load(path)
 	if "loop" in stream:
@@ -211,11 +356,18 @@ func _open_channels() -> Array[bool]:
 func _on_sequencer_announced(index: int) -> void:
 	if tempo_mode == Tempo.Mode.WAIT:
 		_announced_at[index] = now()
+	Log.debug("cue", "#%d анонс (%s): ответ в t=%.3f, призыв с t=%.3f" % [index, _cue_label(chart.cues[index]), response_moment(index), call_start(index)])
 	_on_cue_announced(index, chart.cues[index])
 
 
 func _on_sequencer_prompted(index: int) -> void:
 	var cue := chart.cues[index]
+	var judge := sequencer.judge(index)
+	if judge != null:
+		var kind := &"trap" if cue.gesture == Cue.Gesture.NONE else &"press"
+		_trace_window(index, kind, cue.channel, judge.input_window(), judge.perfect_window(), judge.target)
+		var window := judge.input_window()
+		Log.debug("cue", "#%d окно t=%.3f…%.3f, доля t=%.3f" % [index, window.x, window.y, judge.target])
 	_on_cue_prompted(index, cue)
 	# Жест, начатый раньше и всё ещё зажатый, не засчитается: нужен новый.
 	if cue.channel >= 0 and EmgInput.recognizer.is_active(cue.channel):
@@ -224,6 +376,7 @@ func _on_sequencer_prompted(index: int) -> void:
 
 func _on_emg_onset(ch: int, t_usec: int, clean: bool, selectivity: float) -> void:
 	if is_running():
+		TimelineTrace.add_input(t_usec / 1e6, ch, true)
 		assist.on_onset(ch)
 		sequencer.on_onset(ch, _to_timeline(t_usec), clean, selectivity)
 	_on_onset(ch, clean)
@@ -231,6 +384,7 @@ func _on_emg_onset(ch: int, t_usec: int, clean: bool, selectivity: float) -> voi
 
 func _on_emg_release(ch: int, t_usec: int, duration_usec: int, peak: float) -> void:
 	if is_running():
+		TimelineTrace.add_input(t_usec / 1e6, ch, false)
 		sequencer.on_release(ch, _to_timeline(t_usec), duration_usec / 1e6, peak)
 	_on_release(ch)
 
@@ -250,16 +404,83 @@ func _on_assisted(ch: int, threshold: float) -> void:
 	dips[ch] = threshold
 	timing.dip_levels = dips
 	sequencer.run.assists.append({"t": now(), "channel": ch, "threshold": threshold})
+	Log.info("run", "страховка: порог канала %s снижен до %.2f" % [Emg.channel_label(ch), threshold])
 	_on_assist(ch)
 
 
 func _on_sequencer_finished(run: RunResult) -> void:
 	run.started_unix = _run_started_unix
 	run.duration_s = (Time.get_ticks_usec() - _run_started_usec) / 1e6
+	Log.info("run", "%s · %s: %s, счёт %d%% (Отлично %d · Хорошо %d · Мимо %d), лишних жестов %d, отменено %d, %.1f с" % [
+		chart.minigame, Tempo.mode_key(tempo_mode), RunResult.rating_label(run.rating()), roundi(run.score() * 100.0),
+		run.count(CueResult.Grade.PERFECT), run.count(CueResult.Grade.GOOD), run.count(CueResult.Grade.MISS),
+		run.false_activations, run.skipped, run.duration_s,
+	])
+	var offset := run.median_metric("offset_s")
+	if not is_nan(offset):
+		Log.debug("run", "смещение начала жеста от доли: медиана %+.3f с" % offset)
 	conductor.stop()
 	_music.stop()
 	_on_run_finished(run)
 	run_finished.emit(run)
+
+
+# --- Отладочный таймлайн и журнал ---
+
+func _trace_cue_event(index: int, event_name: StringName, data: Dictionary) -> void:
+	var cue := chart.cues[index]
+	match event_name:
+		&"hold_started":
+			TimelineTrace.close_window(index, &"press", _trace_time(float(data.t)))
+			var hold := sequencer.judge(index) as HoldJudge
+			if hold != null:
+				_trace_window(index, &"release", cue.channel, hold.release_window(), hold.release_perfect_window(), hold.release_at(), hold.over_hold_at())
+		&"attempt_failed":
+			# Ожидание: попытка не удалась — окно отпускания закрыто промахом, ждём новое начало.
+			TimelineTrace.resolve(index, CueResult.Grade.MISS, TimelineTrace.now(), &"release")
+			var judge := sequencer.judge(index)
+			if judge != null:
+				_trace_window(index, &"press", cue.channel, Vector2(now(), INF), Vector2(now(), INF), now())
+	Log.debug("cue", "#%d %s %s" % [index, event_name, _describe(data)])
+
+
+func _trace_cue_resolved(index: int, result: CueResult) -> void:
+	TimelineTrace.resolve(index, result.grade, TimelineTrace.now())
+	var error := "" if result.error == &"" else " (%s)" % CueResult.error_label(result.error)
+	Log.debug("cue", "#%d итог: %s%s · %s" % [index, CueResult.grade_label(result.grade), error, _describe(result.metrics)])
+
+
+func _trace_cue_skipped(index: int) -> void:
+	Log.debug("cue", "#%d отменена" % index)
+
+
+func _trace_stray_onset(ch: int, t: float, clean: bool, offset: float) -> void:
+	TimelineTrace.mark_stray(ch, offset)
+	var near := "" if is_nan(offset) else ": %s доли" % CueResult.offset_label(offset).to_lower()
+	Log.debug("cue", "%s мимо окна в t=%.3f%s%s" % [Emg.channel_label(ch), t, near, "" if clean else " (наводка)"])
+
+
+func _trace_window(index: int, kind: StringName, ch: int, window: Vector2, perfect: Vector2, target: float, limit: float = NAN) -> void:
+	TimelineTrace.add_window(index, kind, ch, _trace_time(window.x), _trace_time(window.y),
+		_trace_time(perfect.x), _trace_time(perfect.y), _trace_time(target), _trace_time(limit))
+
+
+## Время таймлайна → ось отладочного таймлайна; INF и NAN остаются как есть.
+func _trace_time(t: float) -> float:
+	return t if is_inf(t) or is_nan(t) else ticks_at(t)
+
+
+static func _cue_label(cue: Cue) -> String:
+	var gesture: String = Cue.GESTURES.find_key(cue.gesture)
+	return gesture if cue.channel < 0 else "%s %s" % [gesture, Emg.channel_label(cue.channel)]
+
+
+static func _describe(data: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for key: Variant in data:
+		var value: Variant = data[key]
+		parts.append("%s=%s" % [key, "%.3f" % value if value is float else str(value)])
+	return " ".join(parts)
 
 
 # --- Хуки для наследников ---
@@ -286,6 +507,11 @@ func _on_cue_prompted(_index: int, _cue: Cue) -> void:
 	pass
 
 
+## Отменённая подсказка дошла до своего анонса.
+func _on_cue_skipped(_index: int, _cue: Cue) -> void:
+	pass
+
+
 ## События судьи: hold_started, release_now, dip, attempt_failed, hint; и от основы —
 ## held_before_prompt: подсказка открылась, а жест её канала зажат с прошлого раза.
 func _on_cue_event(_index: int, _cue: Cue, _event_name: StringName, _data: Dictionary) -> void:
@@ -297,8 +523,9 @@ func _on_cue_resolved(_index: int, _cue: Cue, _result: CueResult) -> void:
 
 
 ## Жест вне подсказок: фальстарт или срабатывание в покое. Ранний ли он —
-## cue_is_coming().
-func _on_stray_onset(_ch: int, _clean: bool) -> void:
+## cue_is_coming(). offset — в Ритме смещение от доли подсказки, мимо окна которой он
+## пришёл (CueResult.offset_label); NAN — жест ни к какой подсказке не относится.
+func _on_stray_onset(_ch: int, _clean: bool, _offset: float) -> void:
 	pass
 
 

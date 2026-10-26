@@ -48,6 +48,11 @@ static func error_label(value: StringName) -> String:
 	return ERROR_LABELS.get(value, str(value))
 
 
+## «Поздно на 0,25 с» / «Рано на 0,3 с» — жест мимо окна в Ритме.
+static func offset_label(offset: float) -> String:
+	return "%s на %s с" % ["Поздно" if offset > 0.0 else "Рано", ("%.2f" % absf(offset)).replace(".", ",")]
+
+
 func to_dict() -> Dictionary:
 	return {
 		"grade": GRADE_KEYS[grade],

@@ -35,11 +35,16 @@ func _ready() -> void:
 	progress = Progress.from_dict(progress_data if progress_data is Dictionary else {})
 	api = MockApi.new(profile_dir.path_join("mock_server"))
 	sync = SyncQueue.new(store, api)
+	sync.flushed.connect(_on_sync_flushed)
+	Log.info("app", "%s %s, профиль %s, игрок %s, журнал %s" % [
+		ProjectSettings.get_setting("application/config/name"), ProjectSettings.get_setting("application/config/version", ""),
+		profile_dir, profile.id, Log.LEVEL_NAMES[Log.level],
+	])
 	api.put_patient(profile.id, profile.to_dict(), _ignore_response)
 	sync.flush()
 	catalog = MinigameCatalog.load_file(CATALOG_PATH)
 	if not catalog.is_valid():
-		push_error("Каталог мини-игр: %s" % "; ".join(PackedStringArray(catalog.errors)))
+		Log.error("app", "каталог мини-игр: %s" % "; ".join(PackedStringArray(catalog.errors)))
 
 
 ## Итог прохождения: лестница навыков, сохранение, отправка сессии.
@@ -91,3 +96,8 @@ static func _now() -> int:
 
 func _ignore_response(_response: ApiResponse) -> void:
 	pass
+
+
+func _on_sync_flushed(sent: int, left: int) -> void:
+	if sent > 0 or left > 0:
+		Log.info("net", "сессии: отправлено %d, в очереди %d" % [sent, left])

@@ -36,6 +36,33 @@ func hold_progress(t: float) -> float:
 	return clampf((t - _start) / (_release_at - _start), 0.0, 1.0)
 
 
+## Когда держат: окно отпускания без ошибки (from, to) — для отладочного таймлайна, повторяет
+## _judge_release. Раньше from — «рано», позже to — «поздно», после over_hold_at — передержка.
+func release_window() -> Vector2:
+	if is_rhythm():
+		return Vector2(_release_at - timing.good, _release_at + timing.good_late)
+	return Vector2(_release_at - timing.wait_release_early, _release_at + timing.wait_release_good)
+
+
+func release_perfect_window() -> Vector2:
+	if is_rhythm():
+		return Vector2(_release_at - timing.perfect, _release_at + timing.perfect_late)
+	return Vector2(_release_at - timing.wait_release_early, _release_at + timing.wait_release_perfect)
+
+
+func release_at() -> float:
+	return _release_at
+
+
+func over_hold_at() -> float:
+	return _release_at + _over_hold_after()
+
+
+## После этого момента отпускание уже запаздывает — можно показать нетерпение.
+func late_after() -> float:
+	return _release_at + (timing.good_late if is_rhythm() else timing.wait_release_perfect)
+
+
 func accepts_onset(ch: int, t: float) -> bool:
 	return _phase == Phase.WAIT_ONSET and super.accepts_onset(ch, t)
 
@@ -73,8 +100,10 @@ func on_levels(t: float, levels: PackedFloat32Array) -> void:
 		return
 	var x := levels[cue.channel]
 	_peak = maxf(_peak, x)
+	# Провал — уровень упал ниже порога и снова поднялся. Считаем на подъёме: спад при самом
+	# отпускании проходит тот же порог раньше, чем распознаватель увидит отпускание.
 	var below := x < timing.dip_levels[cue.channel]
-	if below and not _below:
+	if _below and not below:
 		_dips += 1
 		feedback.emit(&"dip", {"t": t})
 	_below = below
@@ -91,21 +120,21 @@ func on_release(_ch: int, t: float, _duration: float, peak: float) -> void:
 	}
 	if is_rhythm():
 		metrics["offset_s"] = _start - target
-		_judge_release(offset, timing.good, timing.perfect, metrics)
+		_judge_release(offset, Vector2(timing.perfect, timing.perfect_late), Vector2(timing.good, timing.good_late), metrics)
 		return
 	if offset < -timing.wait_release_early:
 		_phase = Phase.WAIT_ONSET
 		_error(&"early_release", t, metrics)
 		return
 	metrics["reaction_s"] = offset
-	_judge_release(offset, timing.wait_release_good, timing.wait_release_perfect, metrics)
+	_judge_release(offset, Vector2.ONE * timing.wait_release_perfect, Vector2.ONE * timing.wait_release_good, metrics)
 
 
 func update(t: float) -> void:
 	if is_resolved():
 		return
 	if _phase == Phase.WAIT_ONSET:
-		if is_rhythm() and t > target + timing.good:
+		if is_rhythm() and t > target + timing.good_late:
 			_resolve(MISS, &"no_input")
 		return
 	if not _release_signaled and t >= _release_at:
@@ -118,16 +147,17 @@ func update(t: float) -> void:
 
 ## Оценка отпускания по смещению от сигнала: рано (Ритм) — мимо,
 ## в окне perfect без провалов — оценка старта, иначе «Хорошо».
-func _judge_release(offset: float, good_window: float, perfect_window: float, metrics: Dictionary) -> void:
-	if offset < -good_window:
+## Окна — Vector2(раньше, позже) сигнала.
+func _judge_release(offset: float, perfect_range: Vector2, good_range: Vector2, metrics: Dictionary) -> void:
+	if offset < -good_range.x:
 		_resolve(MISS, &"early_release", metrics)
 		return
 	var grade := _start_grade
 	var error: StringName = &"" if _start_clean else &"coactivation"
-	if offset > good_window:
+	if offset > good_range.y:
 		grade = GOOD
 		error = &"late_release"
-	elif absf(offset) > perfect_window or _dips > 0:
+	elif offset < -perfect_range.x or offset > perfect_range.y or _dips > 0:
 		grade = GOOD
 	if _dips > 0 and error == &"":
 		error = &"unstable"
@@ -136,5 +166,5 @@ func _judge_release(offset: float, good_window: float, perfect_window: float, me
 
 func _over_hold_after() -> float:
 	if is_rhythm():
-		return timing.good + timing.late_release
+		return timing.good_late + timing.late_release
 	return timing.wait_release_good + timing.over_hold_grace

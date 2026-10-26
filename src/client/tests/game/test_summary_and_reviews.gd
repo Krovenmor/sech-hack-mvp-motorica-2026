@@ -15,10 +15,12 @@ func _reviews() -> Reviews:
 func test_wait_metrics() -> void:
 	var run := TestRuns.make([P, G, M], Tempo.Mode.WAIT, [{"reaction_s": 0.8}, {"reaction_s": 1.2}, {}])
 	run.false_activations = 2
+	run.skipped = 1
 	var lines := RunSummary.metric_lines(run)
 	assert_eq(lines[0], "Получилось: 2 из 3")
 	assert_true("Реакция: 1,0 с" in lines, "медиана реакции с запятой: %s" % [lines])
 	assert_true("Лишних движений: 2" in lines)
+	assert_true("Пропущено подсказок: 1" in lines)
 
 
 func test_rhythm_metrics_use_absolute_offset() -> void:

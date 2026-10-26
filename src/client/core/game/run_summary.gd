@@ -22,6 +22,8 @@ static func metric_lines(run: RunResult) -> PackedStringArray:
 		lines.append("Лишних движений: %d" % run.false_activations)
 	else:
 		lines.append("Лишних движений не было")
+	if run.skipped > 0:
+		lines.append("Пропущено подсказок: %d" % run.skipped)
 	if not run.assists.is_empty():
 		var n := run.assists.size()
 		lines.append("Игра снижала порог: %d %s" % [n, plural(n, "раз", "раза", "раз")])

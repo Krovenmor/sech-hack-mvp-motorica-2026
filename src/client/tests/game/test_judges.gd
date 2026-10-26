@@ -58,13 +58,26 @@ func test_tap_rhythm_grades_by_offset() -> void:
 	_check(good, GOOD)
 
 
+func test_tap_rhythm_late_side_is_wider() -> void:
+	var timing := Timing.new()
+	assert_true(timing.perfect_late > timing.perfect and timing.good_late > timing.good, "на звук жмут позже — позднее окно шире")
+	var slightly_late := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
+	slightly_late.on_onset(Emg.A, 10.0 + timing.perfect_late - 0.01, true, 0.9)
+	_check(slightly_late, PERFECT)
+	var late := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
+	assert_true(late.accepts_onset(Emg.A, 10.0 + timing.good_late - 0.01), "позднее окно")
+	assert_true(not late.accepts_onset(Emg.A, 10.0 - timing.good - 0.01), "раннее окно уже")
+	late.on_onset(Emg.A, 10.0 + timing.good_late - 0.01, true, 0.9)
+	_check(late, GOOD)
+
+
 func test_tap_rhythm_misses() -> void:
 	var wrong := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
 	wrong.on_onset(Emg.B, 10.0, true, 0.9)
 	_check(wrong, MISS, &"wrong_channel")
 	var late := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
-	assert_true(not late.accepts_onset(Emg.A, 10.3), "вне окна жест не принимается")
-	late.update(10.2)
+	assert_true(not late.accepts_onset(Emg.A, 10.35), "вне окна жест не принимается")
+	late.update(10.31)
 	_check(late, MISS, &"no_input")
 
 
@@ -119,14 +132,15 @@ func test_hold_rhythm_early_and_late_release() -> void:
 	_check(early, MISS, &"early_release")
 	var late := _judge({"gesture": "hold", "ch": "A", "hold_beats": 2}, RHYTHM)
 	late.on_onset(Emg.A, 10.0, true, 0.9)
-	late.on_release(Emg.A, 11.5, 1.5, 0.6)
+	late.on_release(Emg.A, 11.6, 1.6, 0.6)
 	_check(late, GOOD, &"late_release")
 
 
 func test_hold_rhythm_over_hold_misses() -> void:
 	var judge := _judge({"gesture": "hold", "ch": "A", "hold_beats": 2}, RHYTHM)
 	judge.on_onset(Emg.A, 10.0, true, 0.9)
-	judge.update(11.2 + 0.18 + 0.4 + 0.01)
+	var timing := Timing.new()
+	judge.update(11.2 + timing.good_late + timing.late_release + 0.01)
 	_check(judge, MISS, &"over_hold")
 
 
@@ -141,6 +155,17 @@ func test_hold_dip_downgrades_to_good() -> void:
 	_check(judge, GOOD, &"unstable")
 
 
+func test_hold_release_fall_is_not_dip() -> void:
+	var judge := _judge({"gesture": "hold", "ch": "A", "hold_beats": 2}, RHYTHM)
+	judge.on_onset(Emg.A, 10.0, true, 0.9)
+	_hold_level(judge, Emg.A, 0.6, 10.0, 11.2)
+	# Уровень при отпускании проходит порог удержания раньше порога выключения.
+	_hold_level(judge, Emg.A, 0.15, 11.2, 11.23)
+	judge.on_release(Emg.A, 11.23, 1.23, 0.6)
+	assert_true(not (&"dip" in events), "спад при отпускании — не провал")
+	_check(judge, PERFECT)
+
+
 func test_hold_wait_reacts_to_release_signal() -> void:
 	var judge := _judge({"gesture": "hold", "ch": "A", "hold_s": 1.0}, WAIT)
 	judge.on_onset(Emg.A, 12.0, true, 0.9)
@@ -149,6 +174,18 @@ func test_hold_wait_reacts_to_release_signal() -> void:
 	judge.on_release(Emg.A, 13.3, 1.3, 0.6)
 	_check(judge, PERFECT)
 	assert_near(judge.result.metrics.reaction_s, 0.3, 1e-6, "реакция на сигнал")
+
+
+func test_hold_late_after_marks_end_of_perfect_release() -> void:
+	var timing := Timing.new()
+	var wait := _judge({"gesture": "hold", "ch": "A", "hold_s": 1.0}, WAIT) as HoldJudge
+	wait.on_onset(Emg.A, 12.0, true, 0.9)
+	assert_near(wait.late_after(), 13.0 + timing.wait_release_perfect, 1e-6, "Ожидание: сигнал + окно «Отлично»")
+	var rhythm := _judge({"gesture": "hold", "ch": "A", "hold_beats": 2}, RHYTHM) as HoldJudge
+	rhythm.on_onset(Emg.A, 10.0, true, 0.9)
+	assert_near(rhythm.late_after(), 11.2 + timing.good_late, 1e-6, "Ритм: доля отпускания + позднее окно «Хорошо»")
+	rhythm.on_release(Emg.A, 11.2 + timing.good_late + 0.3, 1.5, 0.6)
+	_check(rhythm, GOOD, &"late_release")
 
 
 func test_hold_wait_early_release_retries() -> void:
@@ -165,7 +202,8 @@ func test_hold_wait_early_release_retries() -> void:
 func test_hold_wait_over_hold_is_failed_attempt() -> void:
 	var judge := _judge({"gesture": "hold", "ch": "A", "hold_s": 1.0}, WAIT)
 	judge.on_onset(Emg.A, 12.0, true, 0.9)
-	judge.update(13.0 + 1.2 + 1.0 + 0.01)
+	var timing := Timing.new()
+	judge.update(13.0 + timing.wait_release_good + timing.over_hold_grace + 0.01)
 	assert_true(not judge.is_resolved(), "передержал — ещё не конец")
 	assert_true(&"attempt_failed" in events, "передержка — неудачная попытка")
 	assert_true(not judge.wants_release(Emg.A), "отпускание после передержки не судится")
@@ -225,7 +263,7 @@ func test_window_peak_is_recorded() -> void:
 	var judge := _judge({"gesture": "tap", "ch": "A"}, RHYTHM)
 	judge.observe(PackedFloat32Array([0.15, 0.4]))
 	judge.observe(PackedFloat32Array([0.12, 0.0]))
-	judge.update(10.2)
+	judge.update(10.31)
 	_check(judge, MISS, &"no_input")
 	assert_near(judge.result.metrics.window_peak, 0.15, 1e-6, "пик своего канала, пока подсказка открыта")
 
@@ -234,7 +272,7 @@ func test_window_peak_is_recorded() -> void:
 
 func test_trap_rhythm() -> void:
 	var quiet := _judge({"gesture": "none"}, RHYTHM)
-	quiet.update(10.2)
+	quiet.update(10.31)
 	_check(quiet, PERFECT)
 	var caught := _judge({"gesture": "none"}, RHYTHM)
 	assert_true(caught.accepts_onset(Emg.B, 10.1), "ловушка ловит любой канал")

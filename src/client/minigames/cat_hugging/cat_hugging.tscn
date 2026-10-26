@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bfryle7fbbtrc"]
 
-[ext_resource type="Script" path="res://minigames/cat_hugging/cat_hugging.gd" id="1_cat_hugging"]
+[ext_resource type="Script" uid="uid://byvi2agqvnl3h" path="res://minigames/cat_hugging/cat_hugging.gd" id="1_cat_hugging"]
 
-[node name="CatHugging" type="Node2D"]
+[node name="CatHugging" type="Node2D" unique_id=1032134740]
 script = ExtResource("1_cat_hugging")
 chart_path = "res://data/charts/cat_hugging.d1.json"

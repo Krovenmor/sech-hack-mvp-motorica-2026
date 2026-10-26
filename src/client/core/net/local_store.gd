@@ -32,7 +32,7 @@ func write(key: String, data: Variant) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
-		push_error("Не удалось записать %s: %s" % [path, error_string(FileAccess.get_open_error())])
+		Log.error("app", "не удалось записать %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
 	file.store_string(JSON.stringify(data, "\t"))
 	return true

@@ -5,7 +5,7 @@
   "bpm": 90,
   "lead_beats": 2,
   "sync": "cues",
-  "music": "living_room",
+  "music": "cat_hugging_background",
   "skills": ["hold", "relax"],
   "cues": [
     {"beat": 4, "gesture": "hold", "ch": "A", "hold_beats": 2, "hold_s": 1.2},

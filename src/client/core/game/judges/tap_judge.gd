@@ -22,5 +22,5 @@ func on_onset(ch: int, t: float, clean: bool, selectivity: float) -> void:
 
 
 func update(t: float) -> void:
-	if is_rhythm() and not is_resolved() and t > target + timing.good:
+	if is_rhythm() and not is_resolved() and t > target + timing.good_late:
 		_resolve(MISS, &"no_input")

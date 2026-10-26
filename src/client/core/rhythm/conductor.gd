@@ -76,6 +76,11 @@ func time_at_usec(t_usec: int) -> float:
 	return (t_usec - _start_usec) / 1e6 - _latency_s
 
 
+## Обратное time_at_usec: системное время, когда трек дойдёт до t.
+func usec_at(t: float) -> int:
+	return _start_usec + roundi((t + _latency_s) * 1e6)
+
+
 func beat_at(t: float) -> float:
 	return (t - offset_s) / seconds_per_beat()
 

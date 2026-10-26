@@ -1,13 +1,13 @@
 extends CanvasLayer
-## Отладочный оверлей (autoload DebugOverlay).
-## F1 — показать/скрыть, F2 — переключить источник ЭМГ.
+## Отладочный оверлей (autoload DebugOverlay): уровни каналов, график сигнала, под ним
+## таймлайн прохождения (окна ввода, жесты, звуки) и последние строки журнала.
+## F1 — показать/скрыть, F2 — переключить источник ЭМГ, F3 — журнал DEBUG / INFO.
 
-const LOG_SIZE := 8
 const STATE_NAMES := ["покой", "проверка", "жест"]
+const LEGEND := "окна: тёмное — «Отлично», | — доля, рамка — итог · ввод: ▲ начало, ▼ конец, серый — мимо окна · звук — когда слышно, | — слог"
 
 var _status: Label
 var _log_label: Label
-var _log: Array[String] = []
 var _sources: Array[Callable] = [
 	func() -> EmgSource: return EmulatorEmgSource.new(),
 	func() -> EmgSource: return SyntheticEmgSource.demo(),
@@ -20,9 +20,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build()
-	EmgInput.onset.connect(_on_onset)
-	EmgInput.release.connect(_on_release)
-	EmgInput.source_changed.connect(func(source: EmgSource) -> void: _push("источник: " + source.get_display_name()))
 
 
 func _input(event: InputEvent) -> void:
@@ -37,13 +34,17 @@ func _input(event: InputEvent) -> void:
 			_source_index = (_source_index + 1) % _sources.size()
 			EmgInput.set_source(_sources[_source_index].call())
 			get_viewport().set_input_as_handled()
+		KEY_F3:
+			Log.level = Log.Level.INFO if Log.level == Log.Level.DEBUG else Log.Level.DEBUG
+			Log.info("app", "журнал: %s" % Log.LEVEL_NAMES[Log.level])
+			get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
 	if not visible:
 		return
 	var lines := PackedStringArray()
-	lines.append("FPS %d · источник: %s" % [Engine.get_frames_per_second(), EmgInput.source.get_display_name()])
+	lines.append("FPS %d · источник: %s · журнал %s (F3)" % [Engine.get_frames_per_second(), EmgInput.source.get_display_name(), Log.LEVEL_NAMES[Log.level]])
 	var rec := EmgInput.recognizer
 	for ch in Emg.CHANNEL_COUNT:
 		lines.append("%s  %3d%%  порог %d / %d%%  %s" % [
@@ -54,7 +55,7 @@ func _process(_delta: float) -> void:
 			STATE_NAMES[rec.state(ch)],
 		])
 	_status.text = "\n".join(lines)
-	_log_label.text = "\n".join(PackedStringArray(_log))
+	_log_label.text = "\n".join(PackedStringArray(Log.recent))
 
 
 func _build() -> void:
@@ -64,6 +65,11 @@ func _build() -> void:
 	panel.offset_left = -700.0
 	panel.offset_right = -20.0
 	panel.offset_top = 150.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.08, 0.1, 0.92)
+	style.set_content_margin_all(10.0)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", style)
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
@@ -73,7 +79,17 @@ func _build() -> void:
 	var graph := SignalGraph.new()
 	graph.custom_minimum_size = Vector2(660, 200)
 	box.add_child(graph)
-	_log_label = _label(16)
+	var timeline := TimelineGraph.new()
+	timeline.custom_minimum_size = Vector2(660, 150)
+	box.add_child(timeline)
+	var legend := _label(12)
+	legend.text = LEGEND
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legend.custom_minimum_size.x = 660
+	box.add_child(legend)
+	_log_label = _label(13)
+	_log_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_log_label.custom_minimum_size.x = 660
 	box.add_child(_log_label)
 
 
@@ -82,16 +98,3 @@ func _label(font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
-
-func _on_onset(ch: int, _t_usec: int, clean: bool, selectivity: float) -> void:
-	_push("%s ▲ %s, селективность %.2f" % [Emg.channel_label(ch), "чисто" if clean else "коконтракция", selectivity])
-
-
-func _on_release(ch: int, _t_usec: int, duration_usec: int, peak: float) -> void:
-	_push("%s ▼ %d мс, пик %d%%" % [Emg.channel_label(ch), roundi(duration_usec / 1000.0), roundi(peak * 100.0)])
-
-
-func _push(line: String) -> void:
-	_log.append(line)
-	if _log.size() > LOG_SIZE:
-		_log.pop_front()

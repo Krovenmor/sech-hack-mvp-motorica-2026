@@ -21,7 +21,7 @@ func _ready() -> void:
 	var launch := App.take_launch()
 	entry = App.catalog.find(str(launch.get("minigame", "")))
 	if entry == null:
-		push_error("Нет мини-игры «%s» в каталоге" % launch.get("minigame", ""))
+		Log.error("app", "нет мини-игры «%s» в каталоге" % launch.get("minigame", ""))
 		_to_menu.call_deferred()
 		return
 	mode = launch.get("mode", App.preferred_mode)
@@ -46,14 +46,14 @@ func _start() -> void:
 		game = null
 	var curve := DifficultyCurve.load_file(entry.curve_path)
 	if not curve.is_valid():
-		push_error("Кривая %s: %s" % [entry.curve_path, "; ".join(PackedStringArray(curve.errors))])
+		Log.error("app", "кривая %s: %s" % [entry.curve_path, "; ".join(PackedStringArray(curve.errors))])
 	difficulty = curve.settings_for(App.progress.level(curve.skill))
 	for key: String in overrides:
 		difficulty.set_param(key, overrides[key])
 	var chart_id := difficulty.chart_id if difficulty.chart_id != "" else entry.default_chart
 	var chart := Chart.load_file(Chart.path_for(chart_id)).derive(difficulty.bpm_scale, difficulty.hold_scale, difficulty.cue_limit)
 	if not chart.is_valid():
-		push_error("Чарт %s: %s" % [chart_id, "; ".join(PackedStringArray(chart.errors))])
+		Log.error("app", "чарт %s: %s" % [chart_id, "; ".join(PackedStringArray(chart.errors))])
 		return
 	game = (load(entry.scene_path) as PackedScene).instantiate()
 	game.autostart = false

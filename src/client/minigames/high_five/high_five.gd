@@ -36,11 +36,13 @@ var _font: Font
 
 func _minigame_ready() -> void:
 	_font = ThemeDB.fallback_font
-	_sounds.add(&"call_a", "res://assets/high_five/voice/call_a.ogg", Tones.call_syllable(Emg.A))
-	_sounds.add(&"call_b", "res://assets/high_five/voice/call_b.ogg", Tones.call_syllable(Emg.B))
-	_sounds.add(&"call_wave", "res://assets/high_five/voice/call_wave.ogg", Tones.call_syllable(-1))
-	_sounds.add(&"clap", "res://assets/high_five/sfx/clap.ogg", Tones.blip(1400.0, 0.08, 0.5, 0.6))
-	_sounds.add(&"miss", "res://assets/high_five/sfx/miss.ogg", Tones.blip(220.0, 0.25, 0.6))
+	# «Эй — дай — пять!»: момент хлопка — timing в <призыв>.json рядом с файлом.
+	_sounds.add_call(&"call_a", Assets.audio("high_five", "cues", "call_a"), Tones.call_syllable(Emg.A))
+	_sounds.add_call(&"call_b", Assets.audio("high_five", "cues", "call_b"), Tones.call_syllable(Emg.B))
+	_sounds.add_call(&"call_wave", Assets.audio("high_five", "cues", "call_wave"), Tones.call_syllable(-1))
+	call_lead_s = _sounds.call_lead()
+	_sounds.add(&"clap", Assets.audio("high_five", "sfx", "clap"), Tones.blip(1400.0, 0.08, 0.5, 0.6))
+	_sounds.add(&"miss", Assets.audio("high_five", "sfx", "miss"), Tones.blip(220.0, 0.25, 0.6))
 
 
 func _minigame_process(_delta: float) -> void:
@@ -82,7 +84,7 @@ func _on_cue_announced(index: int, cue: Cue) -> void:
 		"exit_x": EXIT_LEFT_X,
 		"result": null,
 	}
-	_schedule_call(shown, call_at)
+	schedule_call(index, _sounds.call_phrase(CALL_KEYS[shown] if shown >= 0 else &"call_wave"))
 	if tease >= 0 and tease != cue.channel:
 		schedule(moment - 0.5 * chart.seconds_per_beat(), _reveal.bind(index, cue.channel))
 
@@ -126,10 +128,13 @@ func _on_cue_resolved(index: int, cue: Cue, result: CueResult) -> void:
 			walker.mood = &"shock"
 
 
-func _on_stray_onset(_ch: int, clean: bool) -> void:
-	if clean:
-		var text := "Рано — дождись просьбы" if cue_is_coming() else "лишний жест"
-		_popups.add(text, TEXT, PLAYER_HAND + Vector2(0, -260))
+func _on_stray_onset(_ch: int, clean: bool, offset: float) -> void:
+	if not clean:
+		return
+	var text := "Рано — дождись просьбы" if cue_is_coming() else "лишний жест"
+	if not is_nan(offset):
+		text = CueResult.offset_label(offset)
+	_popups.add(text, TEXT, PLAYER_HAND + Vector2(0, -260))
 
 
 func _on_assist(_ch: int) -> void:
@@ -148,25 +153,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # --- Призыв ---
 
-## Записанная фраза призыва играется целиком, синтезированная — слогом на каждую долю.
-func _schedule_call(shown: int, start: float) -> void:
-	var key: StringName = CALL_KEYS[shown] if shown >= 0 else &"call_wave"
-	var stream := _sounds.get_stream(key)
-	var spb := chart.seconds_per_beat()
-	if _sounds.is_asset(key):
-		schedule(start, play_sound.bind(stream))
-		return
-	for k in maxi(1, roundi(chart.lead_beats)):
-		schedule(start + k * spb, play_sound.bind(stream))
-
-
-## «Хитрец» меняет жест в последний момент.
+## «Хитрец» меняет жест в последний момент. Записанный призыв нового жеста звучит с того
+## места, откуда его момент жеста придётся на долю; заглушка — одним слогом.
 func _reveal(index: int, channel: int) -> void:
 	var walker: Dictionary = _walkers.get(index, {})
 	if walker.is_empty() or walker.result != null:
 		return
 	walker.shown = channel
-	play_sound(_sounds.get_stream(CALL_KEYS[channel]))
+	var phrase := _sounds.call_phrase(CALL_KEYS[channel])
+	if phrase.is_recorded():
+		stop_call(index, true)
+		schedule_call(index, phrase)
+	else:
+		play_sound(phrase.stream)
 
 
 func _set_mood(index: int, mood: StringName) -> void:

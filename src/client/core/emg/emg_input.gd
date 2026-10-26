@@ -32,6 +32,7 @@ func set_source(new_source: EmgSource, calibration: EmgCalibration = null) -> vo
 	levels = PackedFloat32Array([0.0, 0.0])
 	source.frame_ready.connect(_on_frame)
 	source.start()
+	Log.info("emg", "источник: %s" % source.get_display_name())
 	source_changed.emit(source)
 
 
@@ -51,8 +52,12 @@ func _on_frame(t_usec: int, values: PackedFloat32Array) -> void:
 
 
 func _on_recognizer_onset(ch: int, t_usec: int, clean: bool, selectivity: float) -> void:
+	Log.debug("emg", "%s ▲ %s, селективность %.2f, порог пересечён %.0f мс назад" % [
+		Emg.channel_label(ch), "чисто" if clean else "коконтракция", selectivity, (Time.get_ticks_usec() - t_usec) / 1000.0,
+	])
 	onset.emit(ch, t_usec, clean, selectivity)
 
 
 func _on_recognizer_release(ch: int, t_usec: int, duration_usec: int, peak: float) -> void:
+	Log.debug("emg", "%s ▼ %d мс, пик %d%%" % [Emg.channel_label(ch), roundi(duration_usec / 1000.0), roundi(peak * 100.0)])
 	release.emit(ch, t_usec, duration_usec, peak)

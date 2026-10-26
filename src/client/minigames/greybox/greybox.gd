@@ -92,9 +92,13 @@ func _on_cue_resolved(index: int, cue: Cue, result: CueResult) -> void:
 	_popup(text, COLOR_GRADE[result.grade], _popup_pos(cue))
 
 
-func _on_stray_onset(ch: int, clean: bool) -> void:
-	if clean:
-		_popup("рано" if cue_is_coming() else "лишний жест", COLOR_DIM, SQUARE_CENTERS[ch] + Vector2(0, -200))
+func _on_stray_onset(ch: int, clean: bool, offset: float) -> void:
+	if not clean:
+		return
+	var text := "рано" if cue_is_coming() else "лишний жест"
+	if not is_nan(offset):
+		text = CueResult.offset_label(offset)
+	_popup(text, COLOR_DIM, SQUARE_CENTERS[ch] + Vector2(0, -200))
 
 
 func _on_levels(levels: PackedFloat32Array) -> void:

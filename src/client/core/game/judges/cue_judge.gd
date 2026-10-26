@@ -43,11 +43,26 @@ func matches_channel(ch: int) -> bool:
 	return cue.channel == ch
 
 
+## Окно, в котором принимается начало жеста (from, to), — для отладочного таймлайна,
+## повторяет accepts_onset. В Ожидании окно открыто до итога: to = INF.
+func input_window() -> Vector2:
+	if is_rhythm():
+		return Vector2(target - timing.good, target + timing.good_late)
+	return Vector2(target, INF)
+
+
+## Часть окна, где начало жеста — «Отлично». В Ожидании «Отлично» не зависит от времени.
+func perfect_window() -> Vector2:
+	if is_rhythm():
+		return Vector2(target - timing.perfect, target + timing.perfect_late)
+	return input_window()
+
+
 func accepts_onset(_ch: int, t: float) -> bool:
 	if is_resolved():
 		return false
 	if is_rhythm():
-		return absf(t - target) <= timing.good
+		return timing.in_good(t - target)
 	return t >= target
 
 
@@ -107,7 +122,7 @@ func _error(error: StringName, t: float, metrics: Dictionary = {}) -> void:
 
 
 func _grade_by_offset(offset: float, clean: bool) -> CueResult.Grade:
-	return PERFECT if clean and absf(offset) <= timing.perfect else GOOD
+	return PERFECT if clean and timing.in_perfect(offset) else GOOD
 
 
 ## Оценка начала жеста в Ожидании: чисто и с первой попытки — «Отлично».

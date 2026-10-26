@@ -87,7 +87,7 @@ func update(t: float) -> void:
 	if is_resolved():
 		return
 	if not _attempt:
-		if is_rhythm() and t > target + timing.good:
+		if is_rhythm() and t > target + timing.good_late:
 			_resolve(MISS, &"no_input")
 		return
 	var limit := timing.grade_settle + timing.grade_dwell if is_rhythm() else timing.grade_attempt_s

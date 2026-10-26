@@ -3,13 +3,16 @@ extends EmgSource
 ## Источник для прогона сцен — «идеальный игрок». Смотрит на открытых судей
 ## прохождения и выдаёт нужный уровень канала: тап, удержание до сигнала, уровень
 ## в центре зоны, покой на ловушках. Уровни выставляет SmokeRunner каждый кадр.
-## Режим reactive (Ожидание) жмёт, как человек: через WAIT_REACTION_S после того, как
-## персонаж начал просить (call_start), не глядя, открыт ли уже судья.
+## Режим reactive жмёт, как человек: в Ожидании — через WAIT_REACTION_S после того, как
+## персонаж начал просить (call_start), не глядя, открыт ли уже судья; в Ритме — на
+## RHYTHM_LATE_S позже доли, как жмут на звук (регрессия «слишком жёсткого окна»).
 
 const PRESS := 0.8
 const TAP_S := 0.15
 ## Ожидание: «реакция» бота на подсказку.
 const WAIT_REACTION_S := 0.25
+## Ритм: насколько бот запаздывает за долей.
+const RHYTHM_LATE_S := 0.2
 
 var levels := PackedFloat32Array([0.0, 0.0])
 
@@ -44,7 +47,7 @@ static func desired_levels(game: MiniGameBase, reactive: bool = false) -> Packed
 		var judge := seq.judge(index)
 		if judge == null or judge.is_resolved() or judge.cue.channel < 0:
 			continue
-		var start := judge.target + (0.0 if judge.is_rhythm() else WAIT_REACTION_S)
+		var start := judge.target + (WAIT_REACTION_S if not judge.is_rhythm() else RHYTHM_LATE_S if reactive else 0.0)
 		if t >= start:
 			out[judge.cue.channel] = _level_for(judge, judge.cue, t, start)
 	return out

@@ -1,7 +1,8 @@
 extends Node
 ## Прогон сцен без окна: make smoke. Тестовая комната и каждая игра каталога проходятся
 ## ботом в обоих режимах, а игры каталога — ещё и без ввода в Ритме и «как человек»
-## в Ожидании: жест через реакцию после начала призыва (регрессия «мёртвой зоны»). Проверяет, что
+## по призыву: в Ожидании — жест через реакцию после начала призыва (регрессия «мёртвой зоны»),
+## в Ритме — с опозданием за долей, как жмут на звук. Проверяет, что
 ## прохождение доходит до конца, бот получает высокий счёт, а результат записан
 ## в прогресс и принят MockApi. Код выхода 1 при любой проблеме.
 ## Профиль — во временной папке: make передаёт --profile-dir.
@@ -40,7 +41,8 @@ func _run_all() -> void:
 	for entry in App.catalog.entries:
 		for mode: Tempo.Mode in [Tempo.Mode.WAIT, Tempo.Mode.RHYTHM]:
 			await _case_hosted(entry, mode, true)
-		await _case_hosted(entry, Tempo.Mode.WAIT, true, true)
+		for mode: Tempo.Mode in [Tempo.Mode.WAIT, Tempo.Mode.RHYTHM]:
+			await _case_hosted(entry, mode, true, true)
 		await _case_hosted(entry, Tempo.Mode.RHYTHM, false)
 	await _case_quick_mode_switch(App.catalog.entries[0])
 	print("")
@@ -81,7 +83,7 @@ func _case_hosted(entry: MinigameEntry, mode: Tempo.Mode, bot: bool, reactive: b
 	var host: Node = (load(App.HOST_SCENE) as PackedScene).instantiate()
 	add_child(host)
 	var run := await _await_run(host.get("game"), bot)
-	_check_run(label, run, bot)
+	_check_run(label, run, bot, reactive and mode == Tempo.Mode.RHYTHM)
 	if run != null:
 		await get_tree().process_frame
 		if App.progress.runs_of(entry.id) != runs_before + 1:
@@ -92,6 +94,16 @@ func _case_hosted(entry: MinigameEntry, mode: Tempo.Mode, bot: bool, reactive: b
 			_failures.append("%s: MockApi не принял сессию" % label)
 	host.queue_free()
 	await get_tree().process_frame
+	_check_trace_closed(label)
+
+
+## Регрессия: игру удалили посреди звука или открытого окна — на отладочном таймлайне
+## они тянулись бесконечно.
+func _check_trace_closed(label: String) -> void:
+	var open_sounds := TimelineTrace.sounds.filter(func(sound: Dictionary) -> bool: return is_inf(sound.to))
+	var open_windows := TimelineTrace.windows.filter(func(window: Dictionary) -> bool: return is_inf(window.to))
+	if not open_sounds.is_empty() or not open_windows.is_empty():
+		_failures.append("%s: после выхода из игры на таймлайне открыто звуков %d, окон %d" % [label, open_sounds.size(), open_windows.size()])
 
 
 ## Итоги: «Разжать» и «Сжать» сразу после показа — новая игра в другом режиме.
@@ -141,14 +153,21 @@ func _await_run(game: MiniGameBase, bot: bool) -> RunResult:
 	return null
 
 
-func _check_run(label: String, run: RunResult, bot: bool) -> void:
+## late — бот жмёт позже доли: «Отлично» не обязательно, но ни одного промаха.
+func _check_run(label: String, run: RunResult, bot: bool, late: bool = false) -> void:
 	if run == null:
 		_failures.append("%s: прохождение не закончилось за %d с" % [label, TIMEOUT_S])
 		print("✗ " + label)
 		return
+	var misses := run.count(CueResult.Grade.MISS)
+	var ok := not bot or (misses == 0 if late else run.score() >= BOT_MIN_SCORE)
 	print("%s %s: %s, счёт %d%%, лишних жестов %d" % [
-		"✓" if not bot or run.score() >= BOT_MIN_SCORE else "✗",
+		"✓" if ok else "✗",
 		label, RunResult.rating_label(run.rating()), roundi(run.score() * 100.0), run.false_activations,
 	])
-	if bot and run.score() < BOT_MIN_SCORE:
+	if ok:
+		return
+	if late:
+		_failures.append("%s: промахов %d на %s с позже доли — окно слишком жёсткое" % [label, misses, SmokeBot.RHYTHM_LATE_S])
+	else:
 		_failures.append("%s: бот набрал %d%% — судьи или сцена работают не так" % [label, roundi(run.score() * 100.0)])

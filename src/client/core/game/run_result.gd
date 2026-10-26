@@ -18,6 +18,8 @@ var mode: Tempo.Mode
 var entries: Array[Dictionary] = []
 ## Чистые жесты вне подсказок: фальстарты и срабатывания в покое.
 var false_activations := 0
+## Отменённые подсказки: не судились и в счёт не входят.
+var skipped := 0
 ## Страховка снижала порог: [{t, channel, threshold}] (ГДД 4.4).
 var assists: Array[Dictionary] = []
 var started_unix := 0
@@ -110,6 +112,7 @@ func to_dict() -> Dictionary:
 		"score": score(),
 		"rating": RATING_KEYS[rating()],
 		"false_activations": false_activations,
+		"skipped": skipped,
 		"assists": assists,
 		"cues": cues,
 	}
