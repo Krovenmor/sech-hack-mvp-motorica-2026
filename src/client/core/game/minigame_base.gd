@@ -36,6 +36,8 @@ var _call_cut_after := {}
 var _calls := {}
 ## Подсказка → номер последнего призыва: звук прежнего (до смены жеста) уже не запускается.
 var _call_ids := {}
+## Пауза (обрыв связи с датчиками): с какого момента; -1 — не на паузе.
+var _paused_at_usec := -1
 var _music: AudioStreamPlayer
 
 
@@ -51,6 +53,7 @@ func _ready() -> void:
 	EmgInput.onset.connect(_on_emg_onset)
 	EmgInput.release.connect(_on_emg_release)
 	EmgInput.frame_processed.connect(_on_emg_frame)
+	EmgInput.quality.changed.connect(_on_quality_changed)
 	if chart == null and chart_path != "":
 		chart = Chart.load_file(chart_path)
 		if not chart.is_valid():
@@ -76,6 +79,50 @@ func configure(p_chart: Chart, p_difficulty: DifficultySettings) -> void:
 
 func is_running() -> bool:
 	return sequencer != null and not sequencer.is_finished()
+
+
+func is_paused() -> bool:
+	return _paused_at_usec >= 0
+
+
+## Пауза прохождения: игра не обрабатывается, звуки и музыка замирают, жесты не судятся.
+## Часы прохождения при продолжении сдвигаются на длительность паузы — Ритм продолжается
+## с того же места, подсказки и окна не сгорают.
+func pause(reason: StringName) -> void:
+	if is_paused() or not is_running():
+		return
+	_paused_at_usec = Time.get_ticks_usec()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	conductor.set_paused(true)
+	for player in _sound_players():
+		player.stream_paused = true
+	sequencer.run.signal_events.append({"t": now(), "event": "pause", "reason": str(reason)})
+	Log.info("run", "пауза (%s) в t=%.3f" % [reason, now()])
+
+
+func resume() -> void:
+	if not is_paused():
+		return
+	var paused_usec := Time.get_ticks_usec() - _paused_at_usec
+	_paused_at_usec = -1
+	if tempo_mode == Tempo.Mode.RHYTHM:
+		conductor.set_paused(false, paused_usec)
+	else:
+		_wait_start_usec += paused_usec
+	_run_started_usec += paused_usec
+	for player in _sound_players():
+		player.stream_paused = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	sequencer.run.signal_events.append({"t": now(), "event": "resume", "paused_s": paused_usec / 1e6})
+	Log.info("run", "продолжаем после паузы %.1f с, t=%.3f" % [paused_usec / 1e6, now()])
+
+
+func _sound_players() -> Array[AudioStreamPlayer]:
+	var players: Array[AudioStreamPlayer] = []
+	for child in get_children():
+		if child is AudioStreamPlayer:
+			players.append(child)
+	return players
 
 
 ## Текущее время таймлайна прохождения, с.
@@ -375,6 +422,8 @@ func _on_sequencer_prompted(index: int) -> void:
 
 
 func _on_emg_onset(ch: int, t_usec: int, clean: bool, selectivity: float) -> void:
+	if is_paused():
+		return
 	if is_running():
 		TimelineTrace.add_input(t_usec / 1e6, ch, true)
 		assist.on_onset(ch)
@@ -383,6 +432,8 @@ func _on_emg_onset(ch: int, t_usec: int, clean: bool, selectivity: float) -> voi
 
 
 func _on_emg_release(ch: int, t_usec: int, duration_usec: int, peak: float) -> void:
+	if is_paused():
+		return
 	if is_running():
 		TimelineTrace.add_input(t_usec / 1e6, ch, false)
 		sequencer.on_release(ch, _to_timeline(t_usec), duration_usec / 1e6, peak)
@@ -390,10 +441,22 @@ func _on_emg_release(ch: int, t_usec: int, duration_usec: int, peak: float) -> v
 
 
 func _on_emg_frame(t_usec: int, levels: PackedFloat32Array) -> void:
+	if is_paused():
+		return
 	if is_running():
 		assist.feed(levels, _open_channels())
 		sequencer.on_levels(_to_timeline(t_usec), levels)
 	_on_levels(levels)
+
+
+## Проблемы сигнала за прохождение — в итог, для специалиста (ГДД 3.5).
+func _on_quality_changed(ch: int, status: SignalQuality.Status, problem: StringName) -> void:
+	if not is_running():
+		return
+	sequencer.run.signal_events.append({
+		"t": now(), "channel": "both" if ch < 0 else Emg.channel_label(ch),
+		"status": ["ok", "warn", "bad"][status], "problem": str(problem),
+	})
 
 
 func _on_assisted(ch: int, threshold: float) -> void:

@@ -15,6 +15,8 @@ const WAIT_REACTION_S := 0.25
 const RHYTHM_LATE_S := 0.2
 
 var levels := PackedFloat32Array([0.0, 0.0])
+## Кадров нет — как обрыв связи с датчиками.
+var muted := false
 
 
 func _init() -> void:
@@ -25,8 +27,13 @@ func get_display_name() -> String:
 	return "Бот прогона сцен"
 
 
+func get_key() -> String:
+	return "bot"
+
+
 func poll(now_usec: int) -> void:
-	frame_ready.emit(now_usec, levels)
+	if not muted:
+		frame_ready.emit(now_usec, levels)
 
 
 static func desired_levels(game: MiniGameBase, reactive: bool = false) -> PackedFloat32Array:

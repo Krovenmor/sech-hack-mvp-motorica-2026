@@ -34,6 +34,10 @@ func get_display_name() -> String:
 	return "Синтетика (демо-сценарий)"
 
 
+func get_key() -> String:
+	return "synthetic"
+
+
 func default_calibration() -> EmgCalibration:
 	return EmgCalibration.uniform(generator.baseline, generator.noise)
 

@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_bckxq"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_slthc"]
+gradient = SubResource("Gradient_bckxq")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Curve" id="Curve_clghe"]
+_limits = [0.0, 2.0, 0.0, 1.0]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(0.6, 1.3), 0.0, 0.0, 0, 0, Vector2(1, 1.9), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_8ym8c"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.8, 1, 1, 1, 0.5, 1, 1, 1, 0)
+
+[node name="ChimneySmoke" type="CPUParticles2D" unique_id=1235943556]
+amount = 14
+texture = SubResource("GradientTexture2D_slthc")
+lifetime = 3.0
+preprocess = 3.0
+randomness = 0.4
+lifetime_randomness = 0.25
+emission_shape = 1
+emission_sphere_radius = 3.0
+direction = Vector2(0, -1)
+spread = 10.0
+gravity = Vector2(9, -4)
+initial_velocity_min = 16.0
+initial_velocity_max = 24.0
+angular_velocity_min = -12.0
+angular_velocity_max = 12.0
+damping_min = 2.0
+damping_max = 4.0
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.3
+scale_amount_max = 0.42
+scale_amount_curve = SubResource("Curve_clghe")
+color = Color(0.9, 0.89, 0.87, 1)
+color_ramp = SubResource("Gradient_8ym8c")

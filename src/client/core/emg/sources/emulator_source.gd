@@ -28,6 +28,10 @@ func get_display_name() -> String:
 	return "Эмулятор (клавиатура / геймпад)"
 
 
+func get_key() -> String:
+	return "emulator"
+
+
 func default_calibration() -> EmgCalibration:
 	return EmgCalibration.uniform(baseline, noise)
 

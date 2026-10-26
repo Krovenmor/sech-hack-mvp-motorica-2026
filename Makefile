@@ -6,9 +6,13 @@ export JAVA_HOME ANDROID_HOME
 PROJECT := src/client
 BUILD := $(CURDIR)/build
 NAME := navseruki
-HEADLESS := $(GODOT) --headless --path $(PROJECT)
+# Журналы запусков без окна (импорт, тесты, прогон сцен, экспорт) — в build/logs/<цель>.log,
+# а не в журналы игры: там хранятся только последние пять, и тесты вытесняли бы настоящие.
+HEADLESS = $(GODOT) --headless --path $(PROJECT) --log-file $(BUILD)/logs/$@.log
+# Журналы игры: user://logs при custom_user_dir_name = navseruki.
+LOGS_DIR := $(if $(filter Darwin,$(shell uname)),$(HOME)/Library/Application Support/$(NAME)/logs,$(HOME)/.local/share/$(NAME)/logs)
 
-.PHONY: run editor import test smoke drive-setup drive-pull drive-push drive-status export export-linux export-windows export-macos export-android clean
+.PHONY: run editor logs import test smoke drive-setup drive-pull drive-push drive-status export export-linux export-windows export-macos export-android clean
 
 ## Запустить игру (главная сцена — тестовая комната); make run LOG=debug — подробный журнал
 run:
@@ -18,13 +22,18 @@ run:
 editor:
 	$(GODOT) --path $(PROJECT) --editor
 
+## Открыть папку журналов игры (последние пять запусков, godot.log — последний)
+logs:
+	@open "$(LOGS_DIR)" 2>/dev/null || xdg-open "$(LOGS_DIR)" 2>/dev/null || echo "$(LOGS_DIR)"
+
 ## Импорт ресурсов и обновление кэша class_name (нужно перед тестами в чистом клоне)
 import:
+	@mkdir -p $(BUILD)/logs
 	$(HEADLESS) --import
 
-## Юнит-тесты без окна
+## Юнит-тесты без окна. Автозагрузка App стартует и здесь — профиль отдельный, не настоящий.
 test: import
-	$(HEADLESS) -s res://tests/run_tests.gd
+	$(HEADLESS) -s res://tests/run_tests.gd -- --profile-dir=user://tests/app_profile
 
 ## Прогон сцен мини-игр ботом без окна; профиль — во временной папке.
 ## Падает и при ненулевом коде, и при любой ошибке скрипта в выводе.

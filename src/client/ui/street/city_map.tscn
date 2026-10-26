@@ -1,0 +1,487 @@
+[gd_scene format=3 uid="uid://clsnc7mqkot3c"]
+
+[ext_resource type="Texture2D" uid="uid://d2ftusmj0jn2x" path="res://assets/visuals/city_map/background/city_map_empty_1_p.png" id="1_e1es1"]
+[ext_resource type="Texture2D" uid="uid://fqby6tq1cmq1" path="res://assets/visuals/city_map/background/city_map_empty_2_p.png" id="2_l6q7y"]
+[ext_resource type="Texture2D" uid="uid://nw17puvslkyy" path="res://assets/visuals/city_map/background/city_map_cat_hugging_house.png" id="3_e1es1"]
+[ext_resource type="Texture2D" uid="uid://bp1s53mtpmn5h" path="res://assets/visuals/city_map/background/city_map_metro.png" id="4_26vjn"]
+[ext_resource type="Texture2D" uid="uid://cwcr6y1m0q0xq" path="res://assets/visuals/city_map/background/city_map_town_hall.png" id="5_e1es1"]
+[ext_resource type="PackedScene" path="res://ui/street/chimney_smoke.tscn" id="6_l6q7y"]
+[ext_resource type="PackedScene" path="res://ui/street/ambient/pigeons.tscn" id="7_vpt5j"]
+[ext_resource type="PackedScene" path="res://ui/street/ambient/leaf_drift.tscn" id="8_1m3mv"]
+[ext_resource type="Script" uid="uid://bp0mkeqmupsfp" path="res://ui/street/ambient/path_sparkles.gd" id="9_xrbyv"]
+[ext_resource type="Script" uid="uid://coyj2x5yf3p0x" path="res://ui/street/ambient/path_walker.gd" id="10_8udrj"]
+[ext_resource type="Texture2D" uid="uid://dqibsuc4o84e1" path="res://assets/visuals/city_map/background/Walker_1.png" id="11_15wbf"]
+[ext_resource type="Texture2D" uid="uid://uq0yqc24tyfb" path="res://assets/visuals/city_map/background/Walker_2.png" id="12_15wbf"]
+[ext_resource type="Texture2D" uid="uid://cgbvm1qrthhcx" path="res://assets/visuals/city_map/background/city_map_houses_1.png" id="12_x8oq8"]
+[ext_resource type="Texture2D" uid="uid://cny4sjskkfbmq" path="res://assets/visuals/city_map/background/Walker_3.png" id="12_xje5y"]
+[ext_resource type="Texture2D" uid="uid://0njkbc1xnri4" path="res://assets/visuals/city_map/background/Walker_4.png" id="14_donhn"]
+[ext_resource type="Texture2D" uid="uid://cv8a7q5q5e7su" path="res://assets/visuals/city_map/background/city_map_frame.png" id="14_x8oq8"]
+[ext_resource type="Texture2D" uid="uid://dm52g48gw86lr" path="res://assets/visuals/city_map/background/car_1.png" id="15_donhn"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_e1es1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_l6q7y")
+}],
+"loop": 1,
+"name": &"cy_background_map",
+"speed": 3.0
+}]
+
+[sub_resource type="Curve2D" id="Curve2D_8udrj"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 1224, 1047, 0, 0, 0, 0, 1274, 979, 0, 0, 0, 0, 1328, 869, 0, 0, 0, 0, 1394, 806, 0, 0, 0, 0, 1474, 772, 0, 0, 0, 0, 1571, 755, 0, 0, 0, 0, 1662, 752, 0, 0, 0, 0, 1740, 724, 0, 0, 0, 0, 1817, 676, 0, 0, 0, 0, 1867, 628)
+}
+point_count = 10
+
+[sub_resource type="Curve2D" id="Curve2D_xje5y"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 700, 515, 0, 0, 0, 0, 725, 503, 0, 0, 0, 0, 753, 498)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_ibbto"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 933, 254, 0, 0, 0, 0, 865, 236, 0, 0, 0, 0, 817, 269, 0, 0, 0, 0, 860, 326, 0, 0, 0, 0, 906, 380, 0, 0, 0, 0, 940, 419, 0, 0, 0, 0, 963, 451, 0, 0, 0, 0, 981, 467, 0, 0, 0, 0, 1000, 494, 0, 0, 0, 0, 1029, 516, 0, 0, 0, 0, 1057, 532, 0, 0, 0, 0, 1088, 537, 0, 0, 0, 0, 1116, 523, 0, 0, 0, 0, 1157, 495, 0, 0, 0, 0, 1200, 469, 0, 0, 0, 0, 1228, 450, 0, 0, 0, 0, 1255, 435, 0, 0, 0, 0, 1291, 412, 0, 0, 0, 0, 1307, 401, 0, 0, 0, 0, 1311, 384, 0, 0, 0, 0, 1303, 360, 0, 0, 0, 0, 1253, 350, 0, 0, 0, 0, 1196, 368)
+}
+point_count = 23
+
+[sub_resource type="Curve2D" id="Curve2D_15wbf"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 1473, 6, 0, 0, 0, 0, 1497, 50, 0, 0, 0, 0, 1521, 75, 0, 0, 0, 0, 1483, 103, 0, 0, 0, 0, 1422, 138, 0, 0, 0, 0, 1360, 182, 0, 0, 0, 0, 1318, 212, 0, 0, 0, 0, 1282, 234, 0, 0, 0, 0, 1294, 245, 0, 0, 0, 0, 1321, 266, 0, 0, 0, 0, 1337, 285, 0, 0, 0, 0, 1362, 316, 0, 0, 0, 0, 1397, 337, 0, 0, 0, 0, 1548, 429, 0, 0, 0, 0, 1566, 459, 0, 0, 0, 0, 1531, 497, 0, 0, 0, 0, 1505, 523, 0, 0, 0, 0, 1456, 559, 0, 0, 0, 0, 1403, 589, 0, 0, 0, 0, 1326, 641, 0, 0, 0, 0, 1271, 679, 0, 0, 0, 0, 1240, 674, 0, 0, 0, 0, 1194, 705, 0, 0, 0, 0, 1202, 738, 0, 0, 0, 0, 1068, 827, 0, 0, 0, 0, 952, 902, 0, 0, 0, 0, 902, 931, 0, 0, 0, 0, 970, 990, 0, 0, 0, 0, 1031, 1031, 0, 0, 0, 0, 1096, 1070, 0, 0, 0, 0, 1153, 1104)
+}
+point_count = 31
+
+[sub_resource type="Curve2D" id="Curve2D_donhn"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -11, 128, 0, 0, 0, 0, 55, 164, 0, 0, 0, 0, 155, 226, 0, 0, 0, 0, 207, 266, 0, 0, 0, 0, 213, 284, 0, 0, 0, 0, 274, 324, 0, 0, 0, 0, 342, 366, 0, 0, 0, 0, 419, 413, 0, 0, 0, 0, 306, 478, 0, 0, 0, 0, 326, 577, 0, 0, 0, 0, 483, 679, 0, 0, 0, 0, 646, 779, 0, 0, 0, 0, 557, 837, 0, 0, 0, 0, 383, 944, 0, 0, 0, 0, 461, 1032, 0, 0, 0, 0, 544, 1093)
+}
+point_count = 16
+
+[sub_resource type="Curve2D" id="Curve2D_k1rws"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 589, -25, 0, 0, 0, 0, 479, 42, 0, 0, 0, 0, 545, 84, 0, 0, 0, 0, 605, 127, 0, 0, 0, 0, 717, 205, 0, 0, 0, 0, 738, 219, 0, 0, 0, 0, 769, 210, 0, 0, 0, 0, 831, 273, 0, 0, 0, 0, 895, 364, 0, 0, 0, 0, 965, 447, 0, 0, 0, 0, 1057, 529, 0, 0, 0, 0, 971, 611, 0, 0, 0, 0, 805, 708, 0, 0, 0, 0, 671, 790, 0, 0, 0, 0, 240, 516, 0, 0, 0, 0, 81, 615, 0, 0, 0, 0, -21, 677)
+}
+point_count = 17
+
+[sub_resource type="Curve2D" id="Curve2D_hxmn1"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 199, 1095, 0, 0, 0, 0, 426, 946, 0, 0, 0, 0, 596, 847, 0, 0, 0, 0, 752, 762, 0, 0, 0, 0, 908, 671, 0, 0, 0, 0, 1036, 594, 0, 0, 0, 0, 1139, 525, 0, 0, 0, 0, 1333, 402, 0, 0, 0, 0, 1392, 361, 0, 0, 0, 0, 1257, 277, 0, 0, 0, 0, 1035, 145, 0, 0, 0, 0, 991, 113, 0, 0, 0, 0, 1106, 46, 0, 0, 0, 0, 1232, -43, 0, 0, 0, 0, 1361, -132)
+}
+point_count = 15
+
+[node name="CityMap" type="Control" unique_id=909883161]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_right = -7.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AnimatedEmptyMap" type="AnimatedSprite2D" parent="." unique_id=2033752077]
+modulate = Color(0.8646751, 0.86467516, 0.8646751, 1)
+position = Vector2(963.99994, 539.99994)
+scale = Vector2(0.7999999, 0.60267854)
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"cy_background_map"
+autoplay = "cy_background_map"
+frame_progress = 0.18610547
+
+[node name="CatHuggingLevel" type="Sprite2D" parent="." unique_id=1402962836]
+position = Vector2(436, 261.5)
+scale = Vector2(0.7999999, 0.60267854)
+texture = ExtResource("3_e1es1")
+
+[node name="HighFiveLevel" type="Sprite2D" parent="." unique_id=1165963551]
+position = Vector2(368, 821.49)
+scale = Vector2(0.7999999, 0.60267854)
+texture = ExtResource("4_26vjn")
+
+[node name="HandshakeLevel" type="Sprite2D" parent="." unique_id=1170843503]
+position = Vector2(1592.15, 265)
+scale = Vector2(0.7999999, 0.60267854)
+texture = ExtResource("5_e1es1")
+
+[node name="ChimneySmoke" parent="." unique_id=1235943556 instance=ExtResource("6_l6q7y")]
+position = Vector2(676, 292)
+color = Color(0.8619529, 0.8457778, 0.8188138, 1)
+
+[node name="ChimneySmoke2" parent="." unique_id=162375782 instance=ExtResource("6_l6q7y")]
+position = Vector2(443, 105)
+amount = 20
+color = Color(0.9019608, 0.78039217, 0.87058824, 1)
+
+[node name="ChimneySmoke3" parent="." unique_id=346177197 instance=ExtResource("6_l6q7y")]
+position = Vector2(1326, 540)
+lifetime = 6.93
+scale_amount_min = 0.5
+scale_amount_max = 0.5
+
+[node name="ChimneySmoke4" parent="." unique_id=505683178 instance=ExtResource("6_l6q7y")]
+position = Vector2(822, 772)
+lifetime = 2.0999999999999996
+scale_amount_min = 0.2
+
+[node name="ChimneySmoke5" parent="." unique_id=1816079557 instance=ExtResource("6_l6q7y")]
+position = Vector2(250, 749)
+scale_amount_min = 0.4
+color = Color(0.837341, 0.9390441, 0.64496785, 1)
+
+[node name="Pigeons" parent="." unique_id=681618818 instance=ExtResource("7_vpt5j")]
+position = Vector2(1752, 931)
+
+[node name="LeafDrift" parent="." unique_id=1432939528 instance=ExtResource("8_1m3mv")]
+position = Vector2(1210, 813)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift2" parent="." unique_id=1990353666 instance=ExtResource("8_1m3mv")]
+position = Vector2(1032, 946)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift3" parent="." unique_id=728119 instance=ExtResource("8_1m3mv")]
+position = Vector2(1393, 687)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift4" parent="." unique_id=1541877258 instance=ExtResource("8_1m3mv")]
+position = Vector2(1613, 559)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift5" parent="." unique_id=1110973265 instance=ExtResource("8_1m3mv")]
+position = Vector2(1508, 834)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift6" parent="." unique_id=799632477 instance=ExtResource("8_1m3mv")]
+position = Vector2(1727, 850)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift7" parent="." unique_id=1013354193 instance=ExtResource("8_1m3mv")]
+position = Vector2(652, 531)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="PathSparkles" type="Path2D" parent="." unique_id=224916571]
+curve = SubResource("Curve2D_8udrj")
+script = ExtResource("9_xrbyv")
+metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
+
+[node name="PathSparkles2" type="Path2D" parent="." unique_id=227620513]
+curve = SubResource("Curve2D_xje5y")
+script = ExtResource("9_xrbyv")
+rate = 2.0
+width = 20.0
+size = 4.0
+metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
+
+[node name="WalkingPath_1" type="Path2D" parent="." unique_id=1628971022]
+curve = SubResource("Curve2D_ibbto")
+
+[node name="PathWalker_1" type="PathFollow2D" parent="WalkingPath_1" unique_id=804506614]
+position = Vector2(933, 254)
+rotation = -2.8828218
+script = ExtResource("10_8udrj")
+speed = 80.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_1/PathWalker_1" unique_id=1503538854]
+rotation = -3.4208453
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker_2" type="PathFollow2D" parent="WalkingPath_1" unique_id=1906984718]
+position = Vector2(933, 254)
+rotation = -2.8828218
+script = ExtResource("10_8udrj")
+speed = 80.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_1/PathWalker_2" unique_id=1874449943]
+rotation = -3.4208453
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker_3" type="PathFollow2D" parent="WalkingPath_1" unique_id=978070837]
+position = Vector2(933, 254)
+rotation = -2.8828218
+script = ExtResource("10_8udrj")
+speed = 80.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_1/PathWalker_3" unique_id=1891625334]
+rotation = -3.4208453
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker_4" type="PathFollow2D" parent="WalkingPath_1" unique_id=1907559919]
+position = Vector2(933, 254)
+rotation = -2.8828218
+script = ExtResource("10_8udrj")
+speed = 80.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_1/PathWalker_4" unique_id=1127999279]
+rotation = -3.4208453
+texture = ExtResource("14_donhn")
+
+[node name="WalkingPath_2" type="Path2D" parent="." unique_id=1391321894]
+curve = SubResource("Curve2D_15wbf")
+
+[node name="PathWalker_1" type="PathFollow2D" parent="WalkingPath_2" unique_id=280640055]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 70.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_1" unique_id=461880052]
+rotation = -1.0471976
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker_2" type="PathFollow2D" parent="WalkingPath_2" unique_id=1950088414]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 70.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_2" unique_id=1720282559]
+rotation = -1.0471976
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker_3" type="PathFollow2D" parent="WalkingPath_2" unique_id=1677914658]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_3" unique_id=564249063]
+rotation = -1.0471976
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker_6" type="PathFollow2D" parent="WalkingPath_2" unique_id=635745576]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 70.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_6" unique_id=807394270]
+rotation = -1.0471976
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker_4" type="PathFollow2D" parent="WalkingPath_2" unique_id=916579562]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 70.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_4" unique_id=408953037]
+rotation = -1.0471976
+texture = ExtResource("14_donhn")
+
+[node name="PathWalker_5" type="PathFollow2D" parent="WalkingPath_2" unique_id=543130068]
+position = Vector2(1473, 6)
+rotation = 1.0714496
+script = ExtResource("10_8udrj")
+speed = 70.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Walker_1" type="Sprite2D" parent="WalkingPath_2/PathWalker_5" unique_id=2041066995]
+rotation = -1.0471976
+texture = ExtResource("12_15wbf")
+
+[node name="WalkingPath_3" type="Path2D" parent="." unique_id=209326028]
+curve = SubResource("Curve2D_donhn")
+
+[node name="PathWalker" type="PathFollow2D" parent="WalkingPath_3" unique_id=764310951]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker" unique_id=987357356]
+rotation = -0.4886922
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker2" type="PathFollow2D" parent="WalkingPath_3" unique_id=1634384324]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker2" unique_id=2057887805]
+rotation = -0.4886922
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker3" type="PathFollow2D" parent="WalkingPath_3" unique_id=1377084465]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker3" unique_id=1272015627]
+rotation = -0.4886922
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker4" type="PathFollow2D" parent="WalkingPath_3" unique_id=56434904]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker4" unique_id=476352994]
+rotation = -0.4886922
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker5" type="PathFollow2D" parent="WalkingPath_3" unique_id=356875705]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker5" unique_id=1799238056]
+rotation = -0.4886922
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker6" type="PathFollow2D" parent="WalkingPath_3" unique_id=338427595]
+position = Vector2(-11, 128)
+rotation = 0.49934673
+script = ExtResource("10_8udrj")
+speed = 60.0
+bob_height = 3.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_3/PathWalker6" unique_id=1485452143]
+rotation = -0.4886922
+texture = ExtResource("14_donhn")
+
+[node name="WalkingPath_4" type="Path2D" parent="." unique_id=1461826727]
+curve = SubResource("Curve2D_k1rws")
+
+[node name="PathWalker" type="PathFollow2D" parent="WalkingPath_4" unique_id=43197881]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker" unique_id=141986712]
+rotation = 3.6302848
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker2" type="PathFollow2D" parent="WalkingPath_4" unique_id=46373023]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker2" unique_id=182267907]
+rotation = 3.6302848
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker6" type="PathFollow2D" parent="WalkingPath_4" unique_id=411331077]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker6" unique_id=94753261]
+rotation = 3.6302848
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker3" type="PathFollow2D" parent="WalkingPath_4" unique_id=1598002591]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker3" unique_id=1705235313]
+rotation = 3.6302848
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker5" type="PathFollow2D" parent="WalkingPath_4" unique_id=1675923487]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker5" unique_id=161371633]
+rotation = 3.6302848
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker4" type="PathFollow2D" parent="WalkingPath_4" unique_id=485845432]
+position = Vector2(589, -25)
+rotation = 2.5945156
+script = ExtResource("10_8udrj")
+speed = 50.0
+bob_height = 3.5
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_4/PathWalker4" unique_id=1116546114]
+rotation = 3.6302848
+texture = ExtResource("14_donhn")
+
+[node name="CarPath_1" type="Path2D" parent="." unique_id=1258704202]
+curve = SubResource("Curve2D_hxmn1")
+
+[node name="PathWalker" type="PathFollow2D" parent="CarPath_1" unique_id=68183288]
+position = Vector2(199, 1095)
+rotation = -0.58085257
+script = ExtResource("10_8udrj")
+speed = 120.0
+ping_pong = false
+pause_at_ends = 3.0
+bob_height = 2.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_1/PathWalker" unique_id=1037167506]
+modulate = Color(0.8533118, 0.81296104, 0.8939651, 1)
+rotation = 0.62831855
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("15_donhn")
+
+[node name="HousesGroup" type="Node2D" parent="." unique_id=1678882530]
+modulate = Color(0.8646751, 0.86467516, 0.8646751, 1)
+
+[node name="Houses_1" type="Sprite2D" parent="HousesGroup" unique_id=947524990]
+position = Vector2(1072.32, 340.8852)
+scale = Vector2(0.7999999, 0.60267854)
+texture = ExtResource("12_x8oq8")
+
+[node name="MapFrame" type="Sprite2D" parent="." unique_id=226132129]
+position = Vector2(963.99994, 539.99994)
+scale = Vector2(0.7999999, 0.60267854)
+texture = ExtResource("14_x8oq8")

@@ -6,6 +6,25 @@ extends TestCase
 const RHYTHM_WINDOWS := ["perfect", "perfect_late", "good", "good_late"]
 
 
+func test_street_has_every_game() -> void:
+	var catalog := MinigameCatalog.load_file(App.CATALOG_PATH)
+	var street := StreetMap.load_file(StreetMap.PATH, catalog)
+	assert_true(street.is_valid(), "карта: %s" % [street.errors])
+	for entry in catalog.entries:
+		var found := street.places.any(func(place: Dictionary) -> bool: return place.minigame == entry.id)
+		assert_true(found, "%s: есть место на карте (data/street.json)" % entry.id)
+	# Здания мест — в сцене карты (её арт — в assets, без него проверять нечего).
+	var map_path := "res://ui/street/city_map.tscn"
+	var packed: PackedScene = load(map_path) if Assets.exists_visual("city_map") else null
+	if packed == null:
+		return
+	var map := packed.instantiate()
+	for place: Dictionary in street.places:
+		if place.node != "":
+			assert_true(map.get_node_or_null(place.node) != null, "%s: здание %s есть в %s" % [place.id, place.node, map_path])
+	map.free()
+
+
 func test_all_charts_are_valid() -> void:
 	var dir := DirAccess.open(Chart.CHARTS_DIR)
 	assert_true(dir != null, "есть папка чартов")

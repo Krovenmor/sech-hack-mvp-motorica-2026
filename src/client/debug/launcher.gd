@@ -1,5 +1,5 @@
 extends Control
-## Меню разработчика — главная сцена, пока нет хаба (этап 4): выбор мини-игры и режима,
+## Меню разработчика (с карты — F12): выбор мини-игры и режима, тестовая комната,
 ## уровни навыков, сброс прогресса. Управляется жестами, клавиатурой и мышью.
 
 const GREYBOX_SCENE := "res://minigames/greybox/greybox.tscn"
@@ -30,7 +30,7 @@ func _ready() -> void:
 	left.add_theme_constant_override("separation", 16)
 	columns.add_child(left)
 	left.add_child(_label(64, Color.WHITE, "На все руки"))
-	left.add_child(_label(24, DIM, "Меню разработчика · этап 3"))
+	left.add_child(_label(24, DIM, "Меню разработчика"))
 	_menu = GestureMenu.new()
 	_menu.chosen.connect(_on_chosen)
 	left.add_child(_menu)
@@ -71,7 +71,7 @@ func _refresh_info() -> void:
 
 
 func _items() -> Array:
-	var items := []
+	var items := [[&"street", "← На карту"]]
 	for entry in App.catalog.entries:
 		items.append([StringName(entry.id), entry.title])
 	items.append([&"greybox", "Тестовая комната"])
@@ -82,6 +82,8 @@ func _items() -> Array:
 
 func _on_chosen(id: StringName) -> void:
 	match id:
+		&"street":
+			get_tree().change_scene_to_file(App.HUB_SCENE)
 		&"greybox":
 			get_tree().change_scene_to_file(GREYBOX_SCENE)
 		&"mode":

@@ -35,32 +35,33 @@ func build() -> EmgCalibration:
 	for ch in Emg.CHANNEL_COUNT:
 		var rest: Array = _rest[ch]
 		if not rest.is_empty():
-			rest_mean[ch] = _mean(rest)
-			rest_std[ch] = _std(rest, rest_mean[ch])
+			rest_mean[ch] = mean(rest)
+			rest_std[ch] = std(rest, rest_mean[ch])
 		var contraction: Array = _contraction[ch]
 		if not contraction.is_empty():
-			mvc[ch] = maxf(_percentile(contraction, MVC_PERCENTILE), rest_mean[ch] + 1e-3)
+			mvc[ch] = maxf(percentile(contraction, MVC_PERCENTILE), rest_mean[ch] + 1e-3)
 	cal.rest_mean = rest_mean
 	cal.rest_std = rest_std
 	cal.mvc = mvc
 	return cal
 
 
-static func _mean(values: Array) -> float:
+## Статистика по значениям — нужна и мастеру калибровки (CalibrationFlow).
+static func mean(values: Array) -> float:
 	var total := 0.0
 	for v: float in values:
 		total += v
 	return total / values.size()
 
 
-static func _std(values: Array, mean: float) -> float:
+static func std(values: Array, average: float) -> float:
 	var total := 0.0
 	for v: float in values:
-		total += (v - mean) * (v - mean)
+		total += (v - average) * (v - average)
 	return sqrt(total / values.size())
 
 
-static func _percentile(values: Array, p: float) -> float:
+static func percentile(values: Array, p: float) -> float:
 	var sorted := values.duplicate()
 	sorted.sort()
 	return sorted[roundi(p * (sorted.size() - 1))]

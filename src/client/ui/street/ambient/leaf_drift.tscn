@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/street/ambient/leaf_drift.gd" id="1_leaf_drift"]
+
+[node name="LeafDrift" type="Node2D"]
+script = ExtResource("1_leaf_drift")

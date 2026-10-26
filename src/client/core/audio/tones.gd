@@ -30,6 +30,17 @@ static func wobble(freq: float, duration_s: float = 0.3, volume: float = 0.4) ->
 		return sin(TAU * freq * t + 3.0 * sin(TAU * 9.0 * t)) * minf(1.0, t * 200.0) * (1.0 - k) * volume)
 
 
+## Мягкий «вжух»: шум, у которого фильтр открывается к середине и снова закрывается.
+static func whoosh(duration_s: float = 0.5, volume: float = 0.3) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var filtered := [0.0]
+	return _render(duration_s, func(t: float) -> float:
+		var envelope := sin(PI * t / duration_s)
+		filtered[0] += (0.02 + 0.25 * envelope) * (rng.randf_range(-1.0, 1.0) - filtered[0])
+		return filtered[0] * envelope * volume * 3.0)
+
+
 ## Слог призыва для подсказки: тон канала или «дрожь» для ловушки.
 static func call_syllable(channel: int) -> AudioStreamWAV:
 	if channel < 0:

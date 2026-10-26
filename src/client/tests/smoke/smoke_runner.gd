@@ -18,6 +18,11 @@ var _bot_enabled := true
 var _reactive := false
 ## Не пусто — ручные уровни вместо бота (жесты в меню).
 var _manual := PackedFloat32Array()
+## Идёт случай калибровки: сцена и её источник, начало случая и показа итога, мс.
+var _calibration: Node
+var _calibration_source: CalibrationBot
+var _calibration_started := 0
+var _result_shown := 0
 var _failures: Array[String] = []
 
 
@@ -27,6 +32,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _calibration != null:
+		_calibration_source.values = _calibration_values()
 	if not _manual.is_empty():
 		_bot.levels = _manual
 	elif _game != null and is_instance_valid(_game) and _bot_enabled:
@@ -45,6 +52,9 @@ func _run_all() -> void:
 			await _case_hosted(entry, mode, true, true)
 		await _case_hosted(entry, Tempo.Mode.RHYTHM, false)
 	await _case_quick_mode_switch(App.catalog.entries[0])
+	await _case_dropout(App.catalog.entries[0])
+	await _case_street()
+	await _case_calibration()
 	print("")
 	if _failures.is_empty():
 		print("Прогон сцен: всё прошло")
@@ -127,6 +137,130 @@ func _case_quick_mode_switch(entry: MinigameEntry) -> void:
 			print("✓ " + label)
 	host.queue_free()
 	await get_tree().process_frame
+
+
+## Обрыв связи посреди Ритма: пауза, связь вернулась — отсчёт и продолжение. Подсказки
+## не сгорают (часы прохождения стоят на паузе), паузы — в событиях сигнала итога.
+func _case_dropout(entry: MinigameEntry) -> void:
+	var label := "%s / rhythm / обрыв связи: пауза и продолжение" % entry.id
+	App.prepare_launch(entry.id, Tempo.Mode.RHYTHM, {"cue_limit": CUE_LIMIT})
+	var host: Node = (load(App.HOST_SCENE) as PackedScene).instantiate()
+	add_child(host)
+	var game: MiniGameBase = host.get("game")
+	_game = game
+	_bot_enabled = true
+	_reactive = false
+	var deadline := Time.get_ticks_msec() + int(TIMEOUT_S * 1000.0)
+	while (game.sequencer == null or game.sequencer.run.entries.is_empty()) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	_bot.muted = true
+	await get_tree().create_timer(0.6).timeout
+	var paused := game.is_paused()
+	_bot.muted = false
+	var run := await _await_run(game, true)
+	var events := [] if run == null else run.signal_events.map(func(event: Dictionary) -> String: return str(event.get("event", "")))
+	if paused and run != null and run.score() >= BOT_MIN_SCORE and "pause" in events and "resume" in events:
+		print("✓ %s: счёт %d%%" % [label, roundi(run.score() * 100.0)])
+	else:
+		_failures.append("%s: пауза %s, итог %s, события %s" % [label, paused, run.score() if run != null else null, events])
+		print("✗ " + label)
+	host.queue_free()
+	await get_tree().process_frame
+	_check_trace_closed(label)
+
+
+## Карта: при открытии ничего не выбрано; «Разжать» — метро, ещё раз — дом с котом, «Сжать» —
+## меню, в нём «Разжать» — Ритм, «Сжать» — играть.
+func _case_street() -> void:
+	var label := "карта: жестами к дому с котом и в Ритм"
+	var saved_mode := App.preferred_mode
+	App.preferred_mode = Tempo.Mode.WAIT
+	App.hub_place = ""
+	var street: Node = (load(App.HUB_SCENE) as PackedScene).instantiate()
+	street.set("launches", false)
+	var requested := []
+	street.play_requested.connect(func(id: String, mode: Tempo.Mode) -> void: requested.append([id, mode]))
+	add_child(street)
+	await get_tree().create_timer(0.2).timeout
+	for ch in [Emg.B, Emg.B, Emg.A, Emg.B, Emg.A]:
+		await _tap(ch)
+	var expected := [["cat_hugging", Tempo.Mode.RHYTHM]]
+	if requested != expected:
+		_failures.append("%s: запрошено %s, ожидалось %s" % [label, requested, expected])
+		print("✗ " + label)
+	else:
+		print("✓ " + label)
+	street.queue_free()
+	App.preferred_mode = saved_mode
+	await get_tree().process_frame
+
+
+## Проверка сигнала заданиями, быстрая калибровка по шагам, «На карту» — калибровка
+## сохранена и применена.
+func _case_calibration() -> void:
+	var label := "калибровка: проверка сигнала → быстрая калибровка → итог"
+	var source := CalibrationBot.new()
+	# Прошлая калибровка есть — калибровка быстрая.
+	App.calibrations[source.get_key()] = EmgCalibration.uniform(CalibrationBot.REST, 0.004, 0.8).to_dict()
+	EmgInput.set_source(source)
+	var scene: Node = (load(App.CALIBRATION_SCENE) as PackedScene).instantiate()
+	scene.set("leaves", false)
+	var results := []
+	scene.done.connect(func(calibration: EmgCalibration) -> void: results.append(calibration))
+	_calibration_source = source
+	_calibration_started = Time.get_ticks_msec()
+	_result_shown = 0
+	_calibration = scene
+	add_child(scene)
+	var deadline := Time.get_ticks_msec() + 60000
+	while results.is_empty() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	_calibration = null
+	var saved := App.calibration_for(source)
+	EmgInput.set_source(_bot)
+	var ok := results.size() == 1 and results[0] != null and saved != null \
+		and absf(saved.mvc[Emg.A] - CalibrationBot.SQUEEZE) < 0.02 and absf(saved.mvc[Emg.B] - CalibrationBot.OPEN) < 0.02
+	if ok:
+		print("✓ " + label)
+	else:
+		_failures.append("%s: итог %s, сохранено %s" % [label, results, saved.to_dict() if saved != null else null])
+		print("✗ " + label)
+	scene.queue_free()
+	await get_tree().process_frame
+
+
+## Что «делает рукой» бот калибровки: задания проверки по времени, сжатия на шагах
+## калибровки, в итоге — «Сжать», чтобы выбрать «На карту».
+func _calibration_values() -> PackedFloat32Array:
+	var out := PackedFloat32Array([CalibrationBot.REST, CalibrationBot.REST])
+	var now := Time.get_ticks_msec()
+	match int(_calibration.get("phase")):
+		0:  # проверка: сжать, разжать, расслабить
+			var t := (now - _calibration_started) / 1000.0
+			if t >= 0.3 and t < 0.6:
+				out[Emg.A] = CalibrationBot.SQUEEZE
+			elif t >= 0.9 and t < 1.2:
+				out[Emg.B] = CalibrationBot.OPEN
+		1:
+			var flow: CalibrationFlow = _calibration.get("flow")
+			var step := flow.step()
+			if step.kind == CalibrationFlow.Kind.HOLD:
+				out[step.ch] = CalibrationBot.SQUEEZE if step.ch == Emg.A else CalibrationBot.OPEN
+		_:
+			if _result_shown == 0:
+				_result_shown = now
+			var t := (now - _result_shown) / 1000.0
+			if t >= 0.3 and t < 0.6:
+				out[Emg.A] = CalibrationBot.SQUEEZE
+	return out
+
+
+## Отдельный жест: нажать и отпустить — следующий жест того же канала тоже засчитается.
+func _tap(ch: int) -> void:
+	await _gesture(ch)
+	_manual = PackedFloat32Array([0.0, 0.0])
+	await get_tree().create_timer(0.2).timeout
+	_manual = PackedFloat32Array()
 
 
 func _gesture(ch: int) -> void:

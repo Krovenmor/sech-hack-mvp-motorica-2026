@@ -16,6 +16,11 @@ static func visual(game: String, relative: String) -> String:
 	return ROOT.path_join("visuals").path_join(game).path_join(relative)
 
 
+## Есть ли арт этой папки (assets/visuals/<name>) — ассеты до релиза лежат не в git.
+static func exists_visual(name: String) -> bool:
+	return DirAccess.dir_exists_absolute(ROOT.path_join("visuals").path_join(name))
+
+
 ## Первый существующий файл звука name в assets/audio/<game>/<kind>/; пусто, если нет.
 static func audio(game: String, kind: String, name: String) -> String:
 	var base := ROOT.path_join("audio").path_join(game).path_join(kind).path_join(name)

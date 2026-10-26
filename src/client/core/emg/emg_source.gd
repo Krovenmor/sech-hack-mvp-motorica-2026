@@ -16,6 +16,12 @@ func get_display_name() -> String:
 	return "?"
 
 
+## Под этим ключом хранится калибровка источника: значения клавиатуры и датчика друг другу
+## не годятся.
+func get_key() -> String:
+	return "unknown"
+
+
 func start() -> void:
 	pass
 

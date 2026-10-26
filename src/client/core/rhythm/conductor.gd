@@ -63,6 +63,15 @@ func is_running() -> bool:
 	return _running
 
 
+## Пауза прохождения: трек замирает; при продолжении часы сдвигаются на её длительность,
+## и время трека продолжается с того же места.
+func set_paused(paused: bool, paused_usec: int = 0) -> void:
+	if _player != null:
+		_player.stream_paused = paused
+	if not paused:
+		_start_usec += paused_usec
+
+
 func seconds_per_beat() -> float:
 	return 60.0 / bpm
 

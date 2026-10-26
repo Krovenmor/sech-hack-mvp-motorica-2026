@@ -6,7 +6,8 @@ extends RefCounted
 const KIND_FREE_PLAY := "free_play"
 
 
-static func single_run(profile: PlayerProfile, minigame_id: String, run: RunResult, difficulty: DifficultySettings, skill_changes: Array) -> Dictionary:
+## calibration — калибровка источника на момент сессии (App.calibration_snapshot), может быть пусто.
+static func single_run(profile: PlayerProfile, minigame_id: String, run: RunResult, difficulty: DifficultySettings, skill_changes: Array, calibration: Dictionary = {}) -> Dictionary:
 	return {
 		"session_id": PlayerProfile.new_uuid(),
 		"patient_id": profile.id,
@@ -15,6 +16,7 @@ static func single_run(profile: PlayerProfile, minigame_id: String, run: RunResu
 		"started_unix": run.started_unix,
 		"finished_unix": run.started_unix + roundi(run.duration_s),
 		"runs": [run_entry(minigame_id, run, difficulty, skill_changes)],
+		"calibration": calibration,
 	}
 
 

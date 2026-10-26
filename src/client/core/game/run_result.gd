@@ -22,6 +22,8 @@ var false_activations := 0
 var skipped := 0
 ## Страховка снижала порог: [{t, channel, threshold}] (ГДД 4.4).
 var assists: Array[Dictionary] = []
+## События сигнала за прохождение (ГДД 3.5): проблемы качества по каналам, паузы при обрыве.
+var signal_events: Array[Dictionary] = []
 var started_unix := 0
 var duration_s := 0.0
 
@@ -114,5 +116,6 @@ func to_dict() -> Dictionary:
 		"false_activations": false_activations,
 		"skipped": skipped,
 		"assists": assists,
+		"signal_events": signal_events,
 		"cues": cues,
 	}
