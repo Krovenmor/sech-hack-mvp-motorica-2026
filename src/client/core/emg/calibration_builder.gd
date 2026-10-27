@@ -1,13 +1,16 @@
 class_name CalibrationBuilder
 extends RefCounted
 ## Собирает калибровку из записанных фаз: покой (оба канала сразу)
-## и максимальные сокращения каждого канала по отдельности.
+## и максимальные сокращения каждого канала по отдельности, а по соседнему каналу во время
+## сокращения — перекрёстную наводку.
 
 ## MVC — 90-й перцентиль сокращения: устойчиво к единичным всплескам.
 const MVC_PERCENTILE := 0.9
 
 var _rest: Array = [[], []]
 var _contraction: Array = [[], []]
+## Соседний канал, пока жмут этот.
+var _leak: Array = [[], []]
 
 
 func add_rest(values: PackedFloat32Array) -> void:
@@ -17,6 +20,11 @@ func add_rest(values: PackedFloat32Array) -> void:
 
 func add_contraction(ch: int, value: float) -> void:
 	_contraction[ch].append(value)
+
+
+## Значение соседнего канала, пока жмут ch.
+func add_leak(ch: int, other_value: float) -> void:
+	_leak[ch].append(other_value)
 
 
 func is_complete() -> bool:
@@ -43,6 +51,15 @@ func build() -> EmgCalibration:
 	cal.rest_mean = rest_mean
 	cal.rest_std = rest_std
 	cal.mvc = mvc
+	# Наводка: насколько соседний канал поднимается, когда жмёшь этот, — доля его размаха.
+	var crosstalk := cal.crosstalk
+	for ch in Emg.CHANNEL_COUNT:
+		var other := Emg.other(ch)
+		var span := mvc[other] - rest_mean[other]
+		if span > 1e-6 and not _leak[ch].is_empty():
+			var rise := percentile(_leak[ch], MVC_PERCENTILE) - rest_mean[other]
+			crosstalk[ch] = clampf(rise / span, 0.0, 1.0)
+	cal.crosstalk = crosstalk
 	return cal
 
 

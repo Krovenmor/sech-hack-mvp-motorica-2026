@@ -26,6 +26,7 @@
 [ext_resource type="Texture2D" uid="uid://bolg0cm1bnd1l" path="res://assets/visuals/city_map/background/houses_6.png" id="19_06em8"]
 [ext_resource type="Texture2D" uid="uid://bpns4hrylgt46" path="res://assets/visuals/city_map/background/houses_7.png" id="20_twb6r"]
 [ext_resource type="AudioStream" uid="uid://d1253aie06mxd" path="res://assets/audio/city_map/background/street-ambience.mp3" id="26_6fqo4"]
+[ext_resource type="PackedScene" uid="uid://je403kk28jeg" path="res://ui/street/ambient/mayor.tscn" id="27_yugem"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
 animations = [{
@@ -129,6 +130,9 @@ texture = ExtResource("4_26vjn")
 position = Vector2(1592.15, 265)
 scale = Vector2(0.7999999, 0.60267854)
 texture = ExtResource("5_e1es1")
+
+[node name="Mayor" parent="." unique_id=543672148 instance=ExtResource("27_yugem")]
+position = Vector2(1533, 304)
 
 [node name="WalkingPath_1" type="Path2D" parent="." unique_id=1628971022]
 curve = SubResource("Curve2D_ibbto")

@@ -54,7 +54,9 @@ func _run_all() -> void:
 	await _case_quick_mode_switch(App.catalog.entries[0])
 	await _case_dropout(App.catalog.entries[0])
 	await _case_street()
+	await _case_bureau()
 	await _case_calibration()
+	await _case_raw_source()
 	print("")
 	if _failures.is_empty():
 		print("Прогон сцен: всё прошло")
@@ -195,6 +197,31 @@ func _case_street() -> void:
 	await get_tree().process_frame
 
 
+## Бюро: «Сжать» — мастерская; «Разжать», «Сжать» — карточка мастера, в ней «Сжать» — назад;
+## «Разжать», «Сжать» — на карту.
+func _case_bureau() -> void:
+	var label := "Бюро: жестами в мастерскую, карточку мастера и на карту"
+	var bureau: Node = (load(App.BUREAU_SCENE) as PackedScene).instantiate()
+	bureau.set("launches", false)
+	var requested := []
+	bureau.scene_requested.connect(func(path: String) -> void: requested.append(path))
+	add_child(bureau)
+	await get_tree().create_timer(0.2).timeout
+	for ch in [Emg.A, Emg.B, Emg.A]:
+		await _tap(ch)
+	var card_shown: bool = (bureau.get("_card") as Control).visible
+	for ch in [Emg.A, Emg.B, Emg.A]:
+		await _tap(ch)
+	var expected := [App.CALIBRATION_SCENE, App.HUB_SCENE]
+	if requested != expected or not card_shown:
+		_failures.append("%s: запрошено %s, ожидалось %s; карточка %s" % [label, requested, expected, "открылась" if card_shown else "не открылась"])
+		print("✗ " + label)
+	else:
+		print("✓ " + label)
+	bureau.queue_free()
+	await get_tree().process_frame
+
+
 ## Проверка сигнала заданиями, быстрая калибровка по шагам, «На карту» — калибровка
 ## сохранена и применена.
 func _case_calibration() -> void:
@@ -227,6 +254,29 @@ func _case_calibration() -> void:
 		print("✗ " + label)
 	scene.queue_free()
 	await get_tree().process_frame
+
+
+## Сырой сигнал в реальном времени: пачки отсчётов → фильтры и огибающая → жесты. Демо-сценарий
+## сырой синтетики: за 3,5 с — тап A, тап B и удержание A, связь не рвётся.
+func _case_raw_source() -> void:
+	var label := "сырой сигнал 2 кГц: фильтры → огибающая → жесты"
+	EmgInput.set_source(SyntheticEmgSource.demo_raw())
+	var onsets: Array[int] = []
+	var on_onset := func(ch: int, _t: int, _clean: bool, _selectivity: float) -> void: onsets.append(ch)
+	EmgInput.onset.connect(on_onset)
+	var dropped := [false]
+	var on_connection := func(connected: bool) -> void: dropped[0] = dropped[0] or not connected
+	EmgInput.quality.connection_changed.connect(on_connection)
+	await get_tree().create_timer(3.5).timeout
+	EmgInput.onset.disconnect(on_onset)
+	EmgInput.quality.connection_changed.disconnect(on_connection)
+	EmgInput.set_source(_bot)
+	var expected: Array[int] = [Emg.A, Emg.B, Emg.A]
+	if onsets == expected and not dropped[0]:
+		print("✓ " + label)
+	else:
+		_failures.append("%s: жесты %s, обрыв %s" % [label, onsets, dropped[0]])
+		print("✗ " + label)
 
 
 ## Что «делает рукой» бот калибровки: задания проверки по времени, сжатия на шагах

@@ -1,8 +1,9 @@
 class_name CalibrationFlow
 extends RefCounted
 ## Калибровка как шаги по времени (ГДД 3.3): покой → сжатия → разжатия, между ними отдых.
-## Быстрая — в начале каждой тренировки, первичная — когда для источника калибровки ещё нет:
-## дольше покой и больше повторов. Кормится сырыми кадрами источника (до нормализации),
+## Быстрая — при запуске у новичков и в мастерской Варежки; первичная — когда для источника
+## калибровки ещё нет или прошлой больше RECALIBRATE_DAYS (плановая перекалибровка): дольше
+## покой и больше повторов. Кормится сырыми кадрами источника (до нормализации),
 ## на выходе — EmgCalibration с перекрёстной наводкой и сравнение с прошлой калибровкой.
 ## Сжатие, в котором канал не поднялся над покоем, повторяется; после MAX_RETRIES повторов
 ## калибровка не удалась.
@@ -13,6 +14,8 @@ signal finished(calibration: EmgCalibration)
 signal failed(index: int)
 
 enum Kind { REST, HOLD, RELAX }
+## Какая калибровка нужна: никакой, быстрая, первичная.
+enum Need { NONE, QUICK, PRIMARY }
 
 const REST_S := {false: 3.0, true: 5.0}
 const REPS := {false: 2, true: 3}
@@ -27,6 +30,8 @@ const MIN_NOISE := 0.005
 const MAX_RETRIES := 2
 ## Сила сжатия изменилась сильнее этого с прошлого раза — проверить посадку датчиков (ГДД 3.3).
 const CHANGE_WARN := 0.3
+## Характеристики датчиков стабильны, опытные калибруют раз в несколько месяцев (ГДД 3.3).
+const RECALIBRATE_DAYS := 90
 
 ## {kind, ch (-1 у покоя и отдыха), duration}
 var steps: Array[Dictionary] = []
@@ -46,16 +51,35 @@ var _other: Array = [[], []]
 var _done := false
 
 
-## previous — прошлая калибровка этого источника; null — её нет, калибровка первичная.
-func _init(p_previous: EmgCalibration = null) -> void:
+## previous — прошлая калибровка этого источника для сравнения; null — её нет, калибровка
+## первичная. p_primary — первичная и с прошлой (плановая перекалибровка).
+func _init(p_previous: EmgCalibration = null, p_primary: bool = false) -> void:
 	previous = p_previous
-	primary = p_previous == null
+	primary = p_previous == null or p_primary
 	steps.append({"kind": Kind.REST, "ch": -1, "duration": REST_S[primary]})
 	for ch in [Emg.A, Emg.B]:
 		for rep in REPS[primary]:
 			steps.append({"kind": Kind.HOLD, "ch": ch, "duration": HOLD_S})
 			steps.append({"kind": Kind.RELAX, "ch": -1, "duration": RELAX_S})
 	steps.pop_back()
+
+
+## Какую калибровку проходить, если уж калибровать. saved — сохранённая калибровка источника
+## с measured_unix (пусто — её нет); без отметки времени возраст неизвестен — не устарела.
+static func need(saved: Dictionary, now_unix: int) -> Need:
+	if saved.is_empty():
+		return Need.PRIMARY
+	var measured := int(saved.get("measured_unix", 0))
+	if measured > 0 and now_unix - measured > RECALIBRATE_DAYS * 86400:
+		return Need.PRIMARY
+	return Need.QUICK
+
+
+## Калибровка при запуске игры: новичку (before_play) — быстрая, опытному — только если
+## калибровки нет или пора плановой; иначе сразу карта.
+static func need_on_launch(before_play: bool, saved: Dictionary, now_unix: int) -> Need:
+	var due := need(saved, now_unix)
+	return due if before_play or due == Need.PRIMARY else Need.NONE
 
 
 func is_done() -> bool:
@@ -167,15 +191,8 @@ func _complete() -> void:
 	for ch in Emg.CHANNEL_COUNT:
 		for value: float in _own[ch]:
 			builder.add_contraction(ch, value)
+		for value: float in _other[ch]:
+			builder.add_leak(ch, value)
 	calibration = builder.build()
-	# Наводка: насколько соседний канал поднимается, когда жмёшь этот, — доля его размаха.
-	var crosstalk := PackedFloat32Array([0.0, 0.0])
-	for ch in Emg.CHANNEL_COUNT:
-		var other := Emg.other(ch)
-		var span := calibration.mvc[other] - calibration.rest_mean[other]
-		if span > 1e-6 and not _other[ch].is_empty():
-			var rise := CalibrationBuilder.percentile(_other[ch], CalibrationBuilder.MVC_PERCENTILE) - calibration.rest_mean[other]
-			crosstalk[ch] = clampf(rise / span, 0.0, 1.0)
-	calibration.crosstalk = crosstalk
 	_done = true
 	finished.emit(calibration)

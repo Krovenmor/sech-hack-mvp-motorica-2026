@@ -18,6 +18,8 @@ var difficulty: DifficultySettings
 
 var _results: ResultsScreen
 var _reviews: Reviews
+## На итогах предложили следующий режим: выбор другого пункта — отказ.
+var _offered := false
 var _rng := RandomNumberGenerator.new()
 var _pause_box: Control
 var _pause_text: Label
@@ -101,12 +103,21 @@ func _start() -> void:
 
 
 func _on_run_finished(run: RunResult) -> void:
+	var previous := App.progress.last_run(entry.id, Tempo.mode_key(run.mode))
+	var xp_before := App.progress.xp
 	var changes := App.record_run(entry.id, run, difficulty, game.chart.skills)
-	_results.show_outcome(entry.title, run, changes, _reviews.pick(run, _rng))
+	_offered = App.progress.offers_next_mode(entry.id, run.mode)
+	_results.show_outcome(entry.title, run, changes, _reviews.pick(run, _rng),
+		RunSummary.compare_lines(run, previous), MasterRanks.award_lines(xp_before, App.progress.xp), _offered)
 	outcome_shown.emit(run, changes)
 
 
 func _on_action(id: StringName) -> void:
+	if _offered and id != &"switch_mode":
+		App.progress.decline_next_mode(entry.id)
+		App.save_progress()
+		Log.info("app", "%s: остаёмся в %s" % [entry.title, Tempo.mode_name(mode)])
+	_offered = false
 	match id:
 		&"retry":
 			_start()

@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dujh6l48out6h"]
+
+[ext_resource type="Texture2D" uid="uid://bdj7vx5847rf3" path="res://assets/visuals/bureau/background/bureau.jpg" id="1_h2cgy"]
+
+[node name="Bureau" type="Control" unique_id=275226218]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1655588309]
+position = Vector2(959.99994, 540.00006)
+scale = Vector2(0.8000001, 0.60267866)
+texture = ExtResource("1_h2cgy")

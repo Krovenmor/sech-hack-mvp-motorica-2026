@@ -1,8 +1,10 @@
 extends Node2D
 ## Проверка сигнала и калибровка с Варежкой (ГДД 3.3, 10.2) — точка входа и «Мастерская
-## Варежки» на карте. Проверка: Варежка повторяет сигнал, рядом две шкалы, задания «сожми»,
-## «разожми», «расслабь». Потом калибровка по шагам (CalibrationFlow): быстрая, если источник
-## уже калибровали, иначе первичная. Итог — сила по сравнению с прошлым разом и наводка.
+## Варежки» в Бюро (уходя, возвращается туда, откуда пришли: App.calibration_back). При запуске — по стадии игрока: новичку проверка и быстрая калибровка,
+## опытного с готовой калибровкой сцена сразу отправляет на карту (App.checks_on_launch).
+## Проверка: Варежка повторяет сигнал, рядом две шкалы, задания «сожми», «разожми», «расслабь».
+## Потом калибровка по шагам (CalibrationFlow): быстрая, если источник уже калибровали,
+## первичная — если нет или пора плановой. Итог — сила по сравнению с прошлым разом и наводка.
 ## Жесты здесь — задания, поэтому до итога управление ими не работает; Esc — пропустить
 ## (остаётся прошлая калибровка). Источнику с уже нормализованным сигналом калибровка не нужна.
 
@@ -47,6 +49,14 @@ var _result_text: Label
 
 
 func _ready() -> void:
+	if leaves and App.is_starting() and not App.checks_on_launch():
+		Log.info("emg", "стадия «%s», калибровка «%s» есть — сразу на карту" % [
+			PlayerProfile.STAGES[App.profile.stage], EmgInput.source.get_display_name()])
+		hide()
+		set_process(false)
+		set_process_unhandled_input(false)
+		get_tree().change_scene_to_file.call_deferred(App.HUB_SCENE)
+		return
 	_font = ThemeDB.fallback_font
 	_build_ui()
 	EmgInput.onset.connect(_on_onset)
@@ -116,13 +126,13 @@ func _start_calibration() -> void:
 	if not EmgInput.needs_calibration():
 		_show_result(null, "Этому источнику калибровка не нужна — сигнал уже в долях силы.")
 		return
-	flow = CalibrationFlow.new(App.calibration_for(EmgInput.source))
+	flow = CalibrationFlow.new(App.calibration_for(EmgInput.source), App.calibration_need(EmgInput.source) == CalibrationFlow.Need.PRIMARY)
 	flow.step_retried.connect(_on_step_retried)
 	flow.step_started.connect(_on_step_started)
 	flow.finished.connect(_on_flow_finished)
 	flow.failed.connect(_on_flow_failed)
 	phase = Phase.CALIBRATE
-	Log.info("emg", "%s калибровка: %d шагов" % ["первичная" if flow.primary else "быстрая", flow.steps.size()])
+	Log.info("emg", "%s: %d шагов" % [_flow_title().to_lower(), flow.steps.size()])
 
 
 func _on_raw_frame(t_usec: int, values: PackedFloat32Array) -> void:
@@ -209,7 +219,9 @@ func _restart() -> void:
 func _leave(calibration: EmgCalibration) -> void:
 	done.emit(calibration)
 	if leaves:
-		get_tree().change_scene_to_file(App.HUB_SCENE)
+		var back := App.calibration_back
+		App.calibration_back = App.HUB_SCENE
+		get_tree().change_scene_to_file(back)
 
 
 # --- Рисование ---
@@ -218,7 +230,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW), BACKGROUND)
 	var title := "Проверка сигнала"
 	if phase == Phase.CALIBRATE:
-		title = "Первая калибровка" if flow.primary else "Быстрая калибровка"
+		title = _flow_title()
 	elif phase in [Phase.RESULT, Phase.FAILED]:
 		title = "Калибровка"
 	Sketch.text(self, _font, Vector2(0, 110), title, 60, TEXT, HORIZONTAL_ALIGNMENT_CENTER, VIEW.x)
@@ -236,6 +248,12 @@ func _draw() -> void:
 		Sketch.text(self, _font, Vector2(0, 810), "Нет сигнала — проверь, подключены ли датчики", 34, Sketch.GRADE_COLORS[2], HORIZONTAL_ALIGNMENT_CENTER, VIEW.x)
 	if phase in [Phase.CHECK, Phase.CALIBRATE]:
 		Sketch.text(self, _font, Vector2(40, 50), "Esc — пропустить (останется прошлая калибровка)", 22, DIM)
+
+
+func _flow_title() -> String:
+	if not flow.primary:
+		return "Быстрая калибровка"
+	return "Первая калибровка" if flow.previous == null else "Плановая калибровка"
 
 
 func _draw_bar(ch: int) -> void:

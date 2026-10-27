@@ -1,6 +1,6 @@
 extends Control
 ## Меню разработчика (с карты — F12): выбор мини-игры и режима, тестовая комната,
-## уровни навыков, сброс прогресса. Управляется жестами, клавиатурой и мышью.
+## стадия игрока, уровни навыков, сброс прогресса. Управляется жестами, клавиатурой и мышью.
 
 const GREYBOX_SCENE := "res://minigames/greybox/greybox.tscn"
 const BACKGROUND := Color("1d1f24")
@@ -60,12 +60,12 @@ func _refresh(focus: StringName = &"") -> void:
 
 func _refresh_info() -> void:
 	_profile.text = "Игрок: %s\nID: %s\nНеотправленных сессий: %d" % [App.profile.nickname, App.profile.id, App.sync.size()]
-	var lines := PackedStringArray(["Навыки"])
+	var lines := PackedStringArray(["Разряд: %s" % MasterRanks.progress_text(App.progress.xp), "", "Навыки"])
 	for skill: String in Skills.LABELS:
 		var entry: Dictionary = App.progress.skills.get(skill, {})
 		if not entry.is_empty():
 			lines.append("%s — уровень %d (прохождений: %d)" % [Skills.label(skill), int(entry.level), int(entry.runs)])
-	if lines.size() == 1:
+	if lines.size() == 3:
 		lines.append("Пока ни одного прохождения")
 	_levels.text = "\n".join(lines)
 
@@ -76,6 +76,7 @@ func _items() -> Array:
 		items.append([StringName(entry.id), entry.title])
 	items.append([&"greybox", "Тестовая комната"])
 	items.append([&"mode", "Режим: %s" % Tempo.mode_name(App.preferred_mode)])
+	items.append([&"stage", "Стадия: %s" % PlayerProfile.STAGES[App.profile.stage]])
 	items.append([&"reset", "Сбросить прогресс"])
 	return items
 
@@ -89,6 +90,11 @@ func _on_chosen(id: StringName) -> void:
 		&"mode":
 			App.preferred_mode = Tempo.other(App.preferred_mode)
 			_refresh(&"mode")
+		&"stage":
+			# По кругу; опытного с готовой калибровкой следующий запуск сразу ведёт на карту.
+			var stages := PlayerProfile.STAGES.keys()
+			App.set_stage(stages[(stages.find(App.profile.stage) + 1) % stages.size()])
+			_refresh(&"stage")
 		&"reset":
 			App.reset_progress()
 		_:

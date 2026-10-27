@@ -4,7 +4,7 @@ extends Node2D
 ## проявляется и пульсирует яркостью. «Сжать» — камера подлетает к зданию, рядом меню с описанием
 ## задания, прогрессом и выбором режима; «Назад» — камера отлетает обратно.
 ## Разжать — следующее место, Сжать — выбрать (ГДД 9.2); стрелки, Enter, Esc, мышь тоже работают.
-## Место без здания на карте (мастерская Варежки) — значок в углу, в том же круге выбора.
+## Место без здания на карте (Бюро) — значок в углу, в том же круге выбора.
 ## Жизнь на карте: Варежка прыгает к выбранному месту и повторяет сигнал (MittenGuide), по карте
 ## ползут тени облаков, пролетают птицы, звучат фон и отклики (assets/audio/city_map/…, пока
 ## файлов нет — тишина фона и синтезированные отклики). Голуби, листья, блики и ходоки по
@@ -12,7 +12,7 @@ extends Node2D
 ## F12 — меню разработчика.
 
 signal play_requested(minigame_id: String, mode: Tempo.Mode)
-## Место-экран без мини-игры (мастерская Варежки).
+## Место-экран без мини-игры (Бюро).
 signal scene_requested(path: String)
 
 const MAP_SCENE := "res://ui/street/city_map.tscn"
@@ -30,9 +30,9 @@ const ZOOM := 1.8
 const FLY_S := 0.6
 ## Где на экране здание, пока открыто меню, — доля ширины от его края; меню — с другой стороны.
 const BUILDING_SCREEN_X := 0.27
-## Где ждёт Варежка: пока ничего не выбрано и у значка мастерской.
+## Где ждёт Варежка: пока ничего не выбрано и у значка Бюро.
 const MITTEN_HOME := Vector2(760, 900)
-const MITTEN_WORKSHOP := Vector2(220, 925)
+const MITTEN_BADGE := Vector2(220, 925)
 const SOUND_GAME := "city_map"
 ## Громкость звуков карты, дБ (0 — как в файле, −6 — вдвое тише): фон, выбор места, подлёт камеры
 ## к зданию по «Сжать». Касается и записанных файлов, и синтезированных заглушек.
@@ -67,8 +67,8 @@ var _card_place: Label
 var _card_text: Label
 var _card_info: Label
 var _menu: GestureMenu
-var _workshop_badge: PanelContainer
-var _workshop_style: StyleBoxFlat
+var _badge: PanelContainer
+var _badge_style: StyleBoxFlat
 var _mitten: MittenGuide
 var _sounds := SoundBank.new()
 
@@ -118,10 +118,10 @@ func _process(_delta: float) -> void:
 	var building: CanvasItem = _buildings.get(focus)
 	if building != null:
 		building.modulate = Color(pulse, pulse, pulse, building.modulate.a)
-	if _workshop_badge != null:
+	if _badge != null:
 		var on_badge: bool = focus >= 0 and not _buildings.has(focus) and street.places[focus].scene != ""
-		_workshop_style.border_color = FOCUS if on_badge else Color(1, 1, 1, 0)
-		_workshop_badge.modulate = Color(pulse, pulse, pulse) if on_badge else Color.WHITE
+		_badge_style.border_color = FOCUS if on_badge else Color(1, 1, 1, 0)
+		_badge.modulate = Color(pulse, pulse, pulse) if on_badge else Color.WHITE
 	_overlay.queue_redraw()
 
 
@@ -212,7 +212,7 @@ func _mitten_spot(index: int) -> Vector2:
 		return MITTEN_HOME
 	var sprite := _buildings.get(index) as Sprite2D
 	if sprite == null or sprite.texture == null:
-		return MITTEN_WORKSHOP if street.places[index].scene != "" else MITTEN_HOME
+		return MITTEN_BADGE if street.places[index].scene != "" else MITTEN_HOME
 	var half := sprite.texture.get_size() * sprite.global_scale.abs() / 2.0
 	return sprite.global_position + Vector2(half.x * 0.45, half.y * 0.75)
 
@@ -381,6 +381,7 @@ func _build_ui() -> void:
 	header.add_child(header_box)
 	header_box.add_child(_label(48, TEXT, "На все руки"))
 	header_box.add_child(_label(24, DIM, "Мастер: %s" % App.profile.nickname))
+	header_box.add_child(_label(24, DIM, MasterRanks.progress_text(App.progress.xp)))
 	var indicator := SignalIndicator.new()
 	indicator.align_right = true
 	indicator.position = Vector2(VIEW.x - 760 - 32, 32)
@@ -392,30 +393,30 @@ func _build_ui() -> void:
 	hint.offset_bottom = -24.0
 	hint.add_child(_label(24, TEXT, "Разжать (J) — следующее место · Сжать (F) — выбрать · F12 — меню разработчика"))
 	layer.add_child(hint)
-	_build_workshop_badge(layer)
+	_build_badge(layer)
 	_build_card(layer)
 
 
-## Значок мастерской Варежки: места без здания на карте.
-func _build_workshop_badge(layer: CanvasLayer) -> void:
+## Значок места без здания на карте (Бюро): название и подпись — description.
+func _build_badge(layer: CanvasLayer) -> void:
 	var index := -1
 	for i in street.places.size():
 		if street.places[i].scene != "" and not _buildings.has(i):
 			index = i
 	if index < 0:
 		return
-	_workshop_badge = PanelContainer.new()
-	_workshop_style = StyleBoxFlat.new()
-	_workshop_style.bg_color = Color(1, 1, 1, 0.9)
-	_workshop_style.set_corner_radius_all(22)
-	_workshop_style.set_content_margin_all(14)
-	_workshop_style.set_border_width_all(5)
-	_workshop_badge.add_theme_stylebox_override("panel", _workshop_style)
-	_workshop_badge.position = Vector2(32, VIEW.y - 150)
-	layer.add_child(_workshop_badge)
+	_badge = PanelContainer.new()
+	_badge_style = StyleBoxFlat.new()
+	_badge_style.bg_color = Color(1, 1, 1, 0.9)
+	_badge_style.set_corner_radius_all(22)
+	_badge_style.set_content_margin_all(14)
+	_badge_style.set_border_width_all(5)
+	_badge.add_theme_stylebox_override("panel", _badge_style)
+	_badge.position = Vector2(32, VIEW.y - 150)
+	layer.add_child(_badge)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	_workshop_badge.add_child(row)
+	_badge.add_child(row)
 	var icon := Control.new()
 	icon.custom_minimum_size = Vector2(70, 80)
 	icon.draw.connect(func() -> void:
@@ -426,7 +427,7 @@ func _build_workshop_badge(layer: CanvasLayer) -> void:
 	var texts := VBoxContainer.new()
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_child(_label(26, TEXT, street.places[index].title))
-	texts.add_child(_label(20, DIM, "проверить сигнал"))
+	texts.add_child(_label(20, DIM, street.places[index].description))
 	row.add_child(texts)
 
 

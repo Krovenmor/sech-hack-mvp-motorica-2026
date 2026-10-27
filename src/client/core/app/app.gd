@@ -11,8 +11,11 @@ const CATALOG_PATH := "res://data/minigames.json"
 const HUB_SCENE := "res://ui/street/city_hub.tscn"
 const LAUNCHER_SCENE := "res://debug/launcher.tscn"
 const HOST_SCENE := "res://ui/minigame_host.tscn"
-## Точка входа: проверка сигнала и калибровка с Варежкой, потом карта города.
+## Точка входа: проверка сигнала и калибровка с Варежкой, потом карта города. Опытному
+## с готовой калибровкой — сразу карта (checks_on_launch).
 const CALIBRATION_SCENE := "res://ui/calibration/calibration.tscn"
+## Бюро: мастерская Варежки и карточка мастера — значок на карте.
+const BUREAU_SCENE := "res://ui/bureau/bureau_office.tscn"
 
 var store: LocalStore
 var profile: PlayerProfile
@@ -24,6 +27,9 @@ var catalog: MinigameCatalog
 var preferred_mode: Tempo.Mode = Tempo.Mode.WAIT
 ## Какое место карты было выбрано — к нему игрок вернётся после игры.
 var hub_place := ""
+## Куда вернуться из калибровки: при запуске — на карту, из мастерской — в Бюро.
+## Калибровка, уходя, сбрасывает обратно на карту.
+var calibration_back := HUB_SCENE
 ## Калибровки по ключу источника (EmgSource.get_key): {калибровка…, measured_unix}.
 var calibrations := {}
 
@@ -72,8 +78,40 @@ func record_run(minigame_id: String, run: RunResult, difficulty: DifficultySetti
 
 ## Сохранённая калибровка источника; null — источник ещё не калибровали.
 func calibration_for(source: EmgSource) -> EmgCalibration:
-	var saved: Variant = calibrations.get(source.get_key())
-	return EmgCalibration.from_dict(saved) if saved is Dictionary else null
+	var saved := _saved_calibration(source)
+	return EmgCalibration.from_dict(saved) if not saved.is_empty() else null
+
+
+## Какую калибровку проходить источнику: первичную, если её нет или пора плановой, иначе быструю.
+func calibration_need(source: EmgSource) -> CalibrationFlow.Need:
+	return CalibrationFlow.need(_saved_calibration(source), _now())
+
+
+## Проверять сигнал и калибровать при запуске (ГДД 3.3): новичкам — да, опытным — только без
+## калибровки или когда пора плановой. Источнику с нормализованным сигналом калибровка не нужна,
+## но новичку проверка сигнала всё равно полезна.
+func checks_on_launch() -> bool:
+	if not EmgInput.needs_calibration():
+		return profile.calibrates_before_play()
+	return CalibrationFlow.need_on_launch(profile.calibrates_before_play(), _saved_calibration(EmgInput.source), _now()) != CalibrationFlow.Need.NONE
+
+
+## Идёт запуск игры: первая сцена готовится, а кадров ещё не было. Мастерская Варежки
+## открывает ту же сцену калибровки, но уже потом.
+func is_starting() -> bool:
+	return Engine.get_process_frames() == 0
+
+
+func set_stage(stage: String) -> void:
+	profile.stage = stage
+	save_profile()
+	Log.info("app", "стадия: %s" % PlayerProfile.STAGES[stage])
+
+
+## Профиль изменился: сохранить и отправить на сервер.
+func save_profile() -> void:
+	store.write("profile", profile.to_dict())
+	api.put_patient(profile.id, profile.to_dict(), _ignore_response)
 
 
 ## Новая калибровка текущего источника: сохранить и сразу применить.
@@ -98,10 +136,14 @@ func calibration_snapshot() -> Dictionary:
 	return snapshot
 
 
-func reset_progress() -> void:
-	progress = Progress.new()
+func save_progress() -> void:
 	store.write("progress", progress.to_dict())
 	progress_changed.emit()
+
+
+func reset_progress() -> void:
+	progress = Progress.new()
+	save_progress()
 
 
 ## Запустить мини-игру через MinigameHost. overrides — параметры сложности поверх
@@ -136,6 +178,11 @@ static func _now() -> int:
 
 func _ignore_response(_response: ApiResponse) -> void:
 	pass
+
+
+func _saved_calibration(source: EmgSource) -> Dictionary:
+	var saved: Variant = calibrations.get(source.get_key())
+	return saved if saved is Dictionary else {}
 
 
 func _apply_calibration(source: EmgSource) -> void:

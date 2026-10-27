@@ -13,8 +13,8 @@
       "description": "Приём у мэра: у каждого гостя своя сила рукопожатия — бабушке нежно, рыцарю крепко. Скоро откроется."
     },
     {
-      "id": "workshop", "title": "Мастерская Варежки", "scene": "res://ui/calibration/calibration.tscn",
-      "description": "Проверить сигнал датчиков и откалибровать их заново."
+      "id": "bureau", "title": "Бюро", "scene": "res://ui/bureau/bureau_office.tscn",
+      "description": "мастерская и карточка мастера"
     }
   ]
 }

@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://je403kk28jeg"]
+
+[ext_resource type="Texture2D" uid="uid://dyej88iyiv25u" path="res://assets/visuals/city_map/background/mayor_watch_2.png" id="1_ox2k6"]
+[ext_resource type="Script" uid="uid://b0fy7i11syet6" path="res://ui/street/ambient/mayor.gd" id="2_xqdml"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rw4nw"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(5, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_objub"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(33, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fyk0a"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(61, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i4xo0"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(89, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f6yio"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(117, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xqdml"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(5, 0, 28, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kw84j"]
+atlas = ExtResource("1_ox2k6")
+region = Rect2(117, 0, 28, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rw4nw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_objub")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fyk0a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i4xo0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f6yio")
+}],
+"loop": 0,
+"name": &"clocks",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xqdml")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kw84j")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}]
+
+[node name="Mayor" type="AnimatedSprite2D" unique_id=543672148]
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"clocks"
+autoplay = "idle"
+script = ExtResource("2_xqdml")

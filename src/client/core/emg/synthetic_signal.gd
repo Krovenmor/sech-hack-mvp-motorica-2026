@@ -1,7 +1,13 @@
 class_name SyntheticSignal
 extends RefCounted
 ## Детерминированный генератор огибающей ЭМГ: сокращения, шум, перекрёстная
-## наводка, усталость, обрывы. Для тестов и лаборатории сигнала.
+## наводка, усталость, обрывы. Для тестов и лаборатории сигнала. raw_block — тот же сценарий
+## сырым сигналом, как с устройства до фильтров: с сетевой наводкой и дрейфом.
+
+## Огибающая отфильтрованного белого шума — эта доля его σ (полоса SignalProcessor 20–450 Гц
+## из 1000 Гц при 2 кГц): raw_block делит на неё, чтобы огибающая после конвейера совпала с sample.
+const RAW_GAIN := 0.65
+const DRIFT_HZ := 0.7
 
 var baseline := 0.02
 var noise := 0.0
@@ -9,6 +15,9 @@ var noise := 0.0
 var crosstalk := 0.0
 ## Относительное падение амплитуды за секунду.
 var fatigue_per_s := 0.0
+## Только у сырого сигнала: амплитуда наводки 50 Гц и медленного дрейфа (кабель, движение).
+var mains := 0.0
+var drift := 0.0
 
 var _segments: Array[Dictionary] = []
 var _dropouts: Array[Vector2] = []
@@ -46,6 +55,23 @@ func sample(t_s: float) -> PackedFloat32Array:
 		if noise > 0.0:
 			value += _rng.randfn(0.0, noise)
 		out[ch] = maxf(0.0, baseline + value)
+	return out
+
+
+## Сырые отсчёты с t0_s, count штук с частотой rate_hz, каналы вперемешку (A, B, A, B…):
+## шум с амплитудой огибающей sample(t) — так ЭМГ выглядит до выпрямления, — плюс наводка
+## и дрейф. В обрыве — нули.
+func raw_block(t0_s: float, count: int, rate_hz: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(count * Emg.CHANNEL_COUNT)
+	for i in count:
+		var t := t0_s + i / rate_hz
+		var envelope := sample(t)
+		if envelope[Emg.A] == 0.0 and envelope[Emg.B] == 0.0:
+			continue
+		for ch in Emg.CHANNEL_COUNT:
+			out[i * Emg.CHANNEL_COUNT + ch] = _rng.randfn(0.0, envelope[ch] / RAW_GAIN) \
+				+ mains * sin(TAU * SignalProcessor.MAINS_HZ * t + ch) + drift * sin(TAU * DRIFT_HZ * t + ch)
 	return out
 
 

@@ -17,3 +17,15 @@ func test_profile_round_trip() -> void:
 	assert_eq(restored.side, "left")
 	assert_eq(restored.created_unix, 42)
 	assert_eq(restored.settings.get("text_scale"), 1.5)
+
+
+func test_stage_decides_calibration_before_play() -> void:
+	var profile := PlayerProfile.create(0)
+	assert_true(profile.is_novice() and profile.calibrates_before_play(), "стадию не указали — новичок")
+	profile.stage = "experienced"
+	assert_true(not profile.calibrates_before_play(), "опытному — нет")
+	profile.settings["calibrate_before_play"] = true
+	assert_true(profile.calibrates_before_play(), "настройка сильнее стадии")
+	var restored := PlayerProfile.from_dict(JSON.parse_string(JSON.stringify(profile.to_dict())))
+	assert_eq(restored.stage, "experienced")
+	assert_eq(PlayerProfile.from_dict({"stage": "chosen_one"}).stage, "learning", "неизвестная стадия — по умолчанию")

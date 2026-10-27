@@ -83,3 +83,27 @@ func test_calibration_keeps_crosstalk() -> void:
 	var copy := EmgCalibration.from_dict(cal.to_dict())
 	assert_near(copy.crosstalk[Emg.A], 0.2, 1e-6)
 	assert_near(EmgCalibration.from_dict({}).crosstalk[Emg.B], 0.0, 1e-6, "старые записи без наводки")
+
+
+## Плановая перекалибровка: первичная по длине, но с прошлой — для сравнения силы.
+func test_planned_calibration_is_primary_with_previous() -> void:
+	var previous := EmgCalibration.uniform(REST, 0.004, 0.8)
+	var flow := CalibrationFlow.new(previous, true)
+	assert_true(flow.primary, "плановая — первичная по шагам")
+	assert_eq(flow.steps.size(), CalibrationFlow.new().steps.size())
+	_run(flow)
+	assert_true(not is_nan(flow.change(Emg.A)), "сила сравнивается с прошлым разом")
+
+
+func test_need_by_stage_and_age() -> void:
+	var now := 1_000_000_000
+	var fresh := {"measured_unix": now - 10 * 86400}
+	var old := {"measured_unix": now - (CalibrationFlow.RECALIBRATE_DAYS + 1) * 86400}
+	assert_eq(CalibrationFlow.need({}, now), CalibrationFlow.Need.PRIMARY, "калибровки нет — первичная")
+	assert_eq(CalibrationFlow.need(fresh, now), CalibrationFlow.Need.QUICK)
+	assert_eq(CalibrationFlow.need(old, now), CalibrationFlow.Need.PRIMARY, "пора плановой")
+	assert_eq(CalibrationFlow.need({"mvc": [0.8, 0.8]}, now), CalibrationFlow.Need.QUICK, "без отметки времени возраст неизвестен")
+	assert_eq(CalibrationFlow.need_on_launch(true, fresh, now), CalibrationFlow.Need.QUICK, "новичку — быстрая при запуске")
+	assert_eq(CalibrationFlow.need_on_launch(false, fresh, now), CalibrationFlow.Need.NONE, "опытному с готовой — сразу карта")
+	assert_eq(CalibrationFlow.need_on_launch(false, {}, now), CalibrationFlow.Need.PRIMARY, "опытному без калибровки — первичная")
+	assert_eq(CalibrationFlow.need_on_launch(false, old, now), CalibrationFlow.Need.PRIMARY, "и когда пора плановой")

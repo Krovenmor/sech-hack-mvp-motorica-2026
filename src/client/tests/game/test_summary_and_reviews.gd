@@ -64,3 +64,23 @@ func test_reviews_validation() -> void:
 	var text := "\n".join(PackedStringArray(broken.errors))
 	for fragment in ["try_again", "perfect", "teleport"]:
 		assert_true(text.contains(fragment), "есть ошибка про «%s»: %s" % [fragment, text])
+
+
+func test_compare_with_previous_run() -> void:
+	var run := TestRuns.make([P, P, G, M], Tempo.Mode.WAIT, [{"reaction_s": 0.9, "hold_s": 5.0}, {"reaction_s": 1.0, "hold_s": 5.0}, {"reaction_s": 1.1, "hold_s": 4.8}])
+	run.false_activations = 1
+	assert_true(RunSummary.compare_lines(run, {}).is_empty(), "первый раз — сравнивать не с чем")
+	var lines := RunSummary.compare_lines(run, {"hits": 1, "cues": 4, "hold_s": 4.0, "reaction_s": 1.4, "false_activations": 3, "score": 0.25})
+	assert_eq(lines.size(), RunSummary.MAX_COMPARE, "не больше трёх строк: %s" % [lines])
+	assert_eq(lines[0], "Получается чаще: 3 из 4, а было 1 из 4")
+	assert_eq(lines[1], "Держишь дольше: 4,0 → 5,0 с")
+	assert_eq(lines[2], "Отвечаешь быстрее: 1,4 → 1,0 с")
+	var same := RunSummary.compare_lines(run, {"hits": 3, "cues": 4, "hold_s": 5.0, "reaction_s": 1.0, "false_activations": 1, "score": run.score()})
+	assert_eq(same, PackedStringArray(["Ровно, как в прошлый раз"]))
+	var worse := RunSummary.compare_lines(run, {"hits": 4, "cues": 4, "false_activations": 0, "score": 1.0})
+	assert_eq(worse, PackedStringArray(["Сегодня тяжелее, чем в прошлый раз, — так бывает"]), "хуже — без драмы и без перечня")
+	var rhythm := TestRuns.make([P, P], Tempo.Mode.RHYTHM, [{"offset_s": -0.04}, {"offset_s": 0.06}])
+	assert_eq(RunSummary.compare_lines(rhythm, {"hits": 2, "cues": 2, "offset_s": 0.12, "score": 1.0})[0], "Точнее в такт: ±120 → ±50 мс")
+	# Запись из профиля до сравнения с прошлым разом: только режим, счёт, оценка, время.
+	var old := {"mode": "wait", "score": 0.3, "rating": "try_again", "unix": 5.0}
+	assert_eq(RunSummary.compare_lines(run, old), PackedStringArray(["Ровно, как в прошлый раз"]), "старая запись — без ошибок")

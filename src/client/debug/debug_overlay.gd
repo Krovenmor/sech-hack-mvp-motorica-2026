@@ -1,16 +1,20 @@
 extends CanvasLayer
-## Отладочный оверлей (autoload DebugOverlay): уровни каналов, график сигнала, под ним
-## таймлайн прохождения (окна ввода, жесты, звуки) и последние строки журнала.
-## F1 — показать/скрыть, F2 — переключить источник ЭМГ, F3 — журнал DEBUG / INFO.
+## Отладочный оверлей (autoload DebugOverlay): уровни каналов, у сырого источника — сырой
+## сигнал до фильтров, график уровней, под ним таймлайн прохождения (окна ввода, жесты, звуки)
+## и последние строки журнала.
+## F1 — показать/скрыть, F2 — переключить источник ЭМГ (эмулятор, синтетика, сырая синтетика,
+## записи из ReplayEmgSource.FOLDER), F3 — журнал DEBUG / INFO.
 
 const STATE_NAMES := ["покой", "проверка", "жест"]
 const LEGEND := "окна: тёмное — «Отлично», | — доля, рамка — итог · ввод: ▲ начало, ▼ конец, серый — мимо окна · звук — когда слышно, | — слог"
 
 var _status: Label
 var _log_label: Label
+var _raw_graph: RawGraph
 var _sources: Array[Callable] = [
 	func() -> EmgSource: return EmulatorEmgSource.new(),
 	func() -> EmgSource: return SyntheticEmgSource.demo(),
+	func() -> EmgSource: return SyntheticEmgSource.demo_raw(),
 ]
 var _source_index := 0
 
@@ -19,6 +23,8 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	for path in ReplayEmgSource.find_all():
+		_sources.append(func() -> EmgSource: return ReplayEmgSource.load_file(path))
 	_build()
 
 
@@ -31,8 +37,7 @@ func _input(event: InputEvent) -> void:
 			visible = not visible
 			get_viewport().set_input_as_handled()
 		KEY_F2:
-			_source_index = (_source_index + 1) % _sources.size()
-			EmgInput.set_source(_sources[_source_index].call())
+			_next_source()
 			get_viewport().set_input_as_handled()
 		KEY_F3:
 			Log.level = Log.Level.INFO if Log.level == Log.Level.DEBUG else Log.Level.DEBUG
@@ -40,9 +45,20 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Следующий источник по кругу; запись, которая не читается, пропускаем.
+func _next_source() -> void:
+	for attempt in _sources.size():
+		_source_index = (_source_index + 1) % _sources.size()
+		var source: EmgSource = _sources[_source_index].call()
+		if source != null:
+			EmgInput.set_source(source)
+			return
+
+
 func _process(_delta: float) -> void:
 	if not visible:
 		return
+	_raw_graph.visible = EmgInput.source.kind == EmgSource.Kind.RAW
 	var lines := PackedStringArray()
 	lines.append("FPS %d · источник: %s · журнал %s (F3)" % [Engine.get_frames_per_second(), EmgInput.source.get_display_name(), Log.LEVEL_NAMES[Log.level]])
 	var rec := EmgInput.recognizer
@@ -76,6 +92,9 @@ func _build() -> void:
 	panel.add_child(box)
 	_status = _label(20)
 	box.add_child(_status)
+	_raw_graph = RawGraph.new()
+	_raw_graph.custom_minimum_size = Vector2(660, 120)
+	box.add_child(_raw_graph)
 	var graph := SignalGraph.new()
 	graph.custom_minimum_size = Vector2(660, 200)
 	box.add_child(graph)

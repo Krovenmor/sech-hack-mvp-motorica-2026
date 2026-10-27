@@ -1,16 +1,22 @@
 class_name SyntheticEmgSource
 extends EmgSource
-## Сигнал SyntheticSignal в реальном времени, сценарий повторяется по кругу.
+## Сигнал SyntheticSignal в реальном времени, сценарий повторяется по кругу. С rate_hz —
+## сырым сигналом (наводка, дрейф, шум вместо огибающей), чтобы видеть работу фильтров.
 
 var generator: SyntheticSignal
 var loop_s: float
 
 var _start_usec := -1
+## Сырой: номер следующего отсчёта с начала.
+var _next := 0
 
 
-func _init(p_generator: SyntheticSignal, p_loop_s: float = 0.0) -> void:
+func _init(p_generator: SyntheticSignal, p_loop_s: float = 0.0, p_rate_hz: float = 0.0) -> void:
 	generator = p_generator
 	loop_s = p_loop_s
+	if p_rate_hz > 0.0:
+		kind = Kind.RAW
+		sample_rate_hz = p_rate_hz
 
 
 ## Сценарий для лаборатории: тапы, удержание, слабое сокращение, коконтракция
@@ -30,12 +36,23 @@ static func demo() -> SyntheticEmgSource:
 	return SyntheticEmgSource.new(gen, 9.0)
 
 
+## Тот же сценарий сырым сигналом 2 кГц: сетевая наводка в пять раз сильнее шума покоя
+## и дрейф — после фильтров огибающая как у demo.
+static func demo_raw() -> SyntheticEmgSource:
+	var source := demo()
+	source.generator.mains = 0.1
+	source.generator.drift = 0.5
+	return SyntheticEmgSource.new(source.generator, source.loop_s, 2000.0)
+
+
 func get_display_name() -> String:
+	if kind == Kind.RAW:
+		return "Синтетика: сырой сигнал %d Гц" % roundi(sample_rate_hz)
 	return "Синтетика (демо-сценарий)"
 
 
 func get_key() -> String:
-	return "synthetic"
+	return "synthetic_raw" if kind == Kind.RAW else "synthetic"
 
 
 func default_calibration() -> EmgCalibration:
@@ -44,11 +61,19 @@ func default_calibration() -> EmgCalibration:
 
 func start() -> void:
 	_start_usec = -1
+	_next = 0
 
 
 func poll(now_usec: int) -> void:
 	if _start_usec < 0:
 		_start_usec = now_usec
+	if kind == Kind.RAW:
+		var due := int((now_usec - _start_usec) * sample_rate_hz / 1e6)
+		if due > _next:
+			var t0 := _next / sample_rate_hz
+			samples_ready.emit(_start_usec + roundi(t0 * 1e6), generator.raw_block(fmod(t0, loop_s) if loop_s > 0.0 else t0, due - _next, sample_rate_hz))
+			_next = due
+		return
 	var t := (now_usec - _start_usec) / 1e6
 	if loop_s > 0.0:
 		t = fmod(t, loop_s)

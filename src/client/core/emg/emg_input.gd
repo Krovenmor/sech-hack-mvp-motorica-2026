@@ -1,9 +1,12 @@
 extends Node
-## Шина ЭМГ-ввода (autoload EmgInput): источник → нормализация → жесты.
-## Игры и UI слушают только её сигналы и не знают, откуда пришёл сигнал.
+## Шина ЭМГ-ввода (autoload EmgInput): источник → (фильтры и огибающая у сырого) →
+## нормализация → жесты. Игры и UI слушают только её сигналы и не знают, откуда пришёл сигнал.
 
-## Кадр источника до нормализации — для калибровки (CalibrationFlow).
+## Кадр огибающей до нормализации — для калибровки (CalibrationFlow). У сырого источника —
+## уже после фильтров.
 signal raw_frame(t_usec: int, values: PackedFloat32Array)
+## Сырые отсчёты источника пачкой, как пришли, — для графика в оверлее.
+signal raw_samples(t_usec: int, block: PackedFloat32Array)
 signal frame_processed(t_usec: int, levels: PackedFloat32Array)
 signal onset(ch: int, t_usec: int, clean: bool, selectivity: float)
 signal release(ch: int, t_usec: int, duration_usec: int, peak: float)
@@ -32,12 +35,15 @@ func set_source(new_source: EmgSource, calibration: EmgCalibration = null) -> vo
 	if source != null:
 		source.stop()
 		source.frame_ready.disconnect(_on_frame)
+		source.samples_ready.disconnect(_on_samples)
 	source = new_source
 	processor.calibration = calibration if calibration != null else source.default_calibration()
+	processor.reset()
 	recognizer.reset()
 	quality.reset()
 	levels = PackedFloat32Array([0.0, 0.0])
 	source.frame_ready.connect(_on_frame)
+	source.samples_ready.connect(_on_samples)
 	source.start()
 	Log.info("emg", "источник: %s" % source.get_display_name())
 	source_changed.emit(source)
@@ -50,9 +56,10 @@ func set_calibration(calibration: EmgCalibration) -> void:
 	calibration_changed.emit(calibration)
 
 
-## Калибровка нужна источнику: его значения — огибающая в своих единицах, а не доля MVC.
+## Калибровка нужна источнику: его значения — огибающая (или сырой сигнал) в своих единицах,
+## а не доля MVC.
 func needs_calibration() -> bool:
-	return source != null and source.kind == EmgSource.Kind.ENVELOPE
+	return source != null and source.kind != EmgSource.Kind.NORMALIZED
 
 
 func level(ch: int) -> float:
@@ -70,8 +77,14 @@ func _on_frame(t_usec: int, values: PackedFloat32Array) -> void:
 	levels = processor.process(source.kind, values)
 	recognizer.feed(t_usec, levels)
 	var active: Array[bool] = [recognizer.state(Emg.A) != GestureRecognizer.State.IDLE, recognizer.state(Emg.B) != GestureRecognizer.State.IDLE]
-	quality.feed(t_usec / 1e6, values, levels, active, source.kind == EmgSource.Kind.ENVELOPE)
+	quality.feed(t_usec / 1e6, values, levels, active, source.kind != EmgSource.Kind.NORMALIZED)
 	frame_processed.emit(t_usec, levels)
+
+
+func _on_samples(t_usec: int, block: PackedFloat32Array) -> void:
+	raw_samples.emit(t_usec, block)
+	for frame: Array in processor.feed_raw(t_usec, block, source.sample_rate_hz):
+		_on_frame(frame[0], frame[1])
 
 
 func _on_quality_changed(ch: int, _status: SignalQuality.Status, problem: StringName) -> void:
