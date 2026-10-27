@@ -1,0 +1,302 @@
+[gd_scene format=3 uid="uid://cuig4qxgj7dln"]
+
+[ext_resource type="Script" uid="uid://ledocepfkm7m" path="res://ui/editor_preview.gd" id="1_preview"]
+[ext_resource type="Script" uid="uid://srf84q10d00d" path="res://ui/signal_indicator.gd" id="2_indicator"]
+[ext_resource type="Script" uid="uid://d1cygynq6hhss" path="res://ui/gesture_menu.gd" id="3_menu"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 0.88)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 1, 1, 0.9)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 40.0
+content_margin_top = 40.0
+content_margin_right = 40.0
+content_margin_bottom = 40.0
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+draw_center = false
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.94902, 0.788235, 0.298039, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[node name="CityHubUI" type="Control" unique_id=854106327]
+editor_description = "Интерфейс карты города. Раскладку и вид правь здесь; код (city_hub.gd) находит узлы по уникальным именам (%) и только подставляет тексты."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EditorPreview" type="Node2D" parent="." unique_id=1722812339]
+editor_description = "Карта под интерфейсом — только в редакторе."
+script = ExtResource("1_preview")
+scene = "res://ui/street/city_map.tscn"
+
+[node name="Header" type="PanelContainer" parent="." unique_id=1582495538]
+layout_mode = 0
+offset_left = 58.0
+offset_top = 38.0
+offset_right = 372.0
+offset_bottom = 142.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_plate")
+
+[node name="Box" type="VBoxContainer" parent="Header" unique_id=1193959057]
+layout_mode = 2
+
+[node name="Nickname" type="Label" parent="Header/Box" unique_id=198293277]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 24
+text = "Мастер: Крутой_Ник"
+
+[node name="Rank" type="Label" parent="Header/Box" unique_id=16266259]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 24
+text = "Стажёр · 36 / 100 опыта"
+
+[node name="SignalIndicator" type="Control" parent="." unique_id=1909711734]
+editor_description = "Индикатор сигнала — рисуется в игре, прижат к правому краю своего прямоугольника."
+custom_minimum_size = Vector2(760, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -818.0
+offset_top = 39.0
+offset_right = -58.0
+offset_bottom = 103.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("2_indicator")
+align_right = true
+
+[node name="Hint" type="PanelContainer" parent="." unique_id=1236993735]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -513.0
+offset_top = -104.0
+offset_right = 511.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_plate")
+
+[node name="Label" type="Label" parent="Hint" unique_id=1340340477]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.113725, 0.121569, 0.141176, 1)
+theme_override_font_sizes/font_size = 24
+text = "Разжать (J) — следующее место · Сжать (F) — выбрать · F12 — меню разработчика"
+
+[node name="Badge" type="PanelContainer" parent="." unique_id=1334420094]
+unique_name_in_owner = true
+editor_description = "Значок места без здания на карте (Бюро). Выбранный — рамка цвета выбора и пульс; Варежка встаёт на его верхний край."
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -478.0
+offset_top = -311.78003
+offset_right = -46.0
+offset_bottom = -203.78003
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="Row" type="HBoxContainer" parent="Badge" unique_id=1006313658]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BadgeIcon" type="Control" parent="Badge/Row" unique_id=892989124]
+unique_name_in_owner = true
+editor_description = "Варежку здесь рисует код. Можно заменить картинкой (TextureRect) с тем же именем — тогда код её не трогает."
+custom_minimum_size = Vector2(70, 80)
+layout_mode = 2
+
+[node name="Texts" type="VBoxContainer" parent="Badge/Row" unique_id=1802656562]
+layout_mode = 2
+alignment = 1
+
+[node name="BadgeTitle" type="Label" parent="Badge/Row/Texts" unique_id=1659198427]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.113725, 0.121569, 0.141176, 1)
+theme_override_font_sizes/font_size = 26
+text = "Бюро"
+
+[node name="BadgeText" type="Label" parent="Badge/Row/Texts" unique_id=499965142]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 20
+text = "мастерская и карточка мастера"
+
+[node name="Plate" type="PanelContainer" parent="." unique_id=1472012373]
+unique_name_in_owner = true
+editor_description = "Табличка над выбранным зданием. Место (над зданием или под ним) и хвостик цвета фона ставит код, здесь — вид и размер."
+custom_minimum_size = Vector2(520, 100)
+layout_mode = 0
+offset_left = 700.0
+offset_top = 300.0
+offset_right = 1220.0
+offset_bottom = 400.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tag")
+
+[node name="Box" type="VBoxContainer" parent="Plate" unique_id=1900126710]
+layout_mode = 2
+alignment = 1
+
+[node name="PlateTitle" type="Label" parent="Plate/Box" unique_id=87980015]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.113725, 0.121569, 0.141176, 1)
+theme_override_font_sizes/font_size = 34
+text = "Дом с котом"
+horizontal_alignment = 1
+
+[node name="PlateAction" type="Label" parent="Plate/Box" unique_id=677025122]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 24
+text = "Сжать (F) — зайти"
+horizontal_alignment = 1
+
+[node name="Card" type="Control" parent="." unique_id=1705082705]
+unique_name_in_owner = true
+editor_description = "Меню у здания (в игре открывается по «Сжать»). Раскладка — для здания слева, меню справа; для здания справа код отражает её зеркально."
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CardPanel" type="PanelContainer" parent="Card" unique_id=916774081]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.52
+anchor_top = 0.5
+anchor_right = 0.96
+anchor_bottom = 0.5
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Box" type="VBoxContainer" parent="Card/CardPanel" unique_id=256245995]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CardTitle" type="Label" parent="Card/CardPanel/Box" unique_id=1134162755]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.113725, 0.121569, 0.141176, 1)
+theme_override_font_sizes/font_size = 52
+text = "Котообнимашки"
+
+[node name="CardPlace" type="Label" parent="Card/CardPanel/Box" unique_id=1918792437]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 26
+text = "Дом с котом"
+
+[node name="CardText" type="Label" parent="Card/CardPanel/Box" unique_id=1179658789]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.113725, 0.121569, 0.141176, 1)
+theme_override_font_sizes/font_size = 28
+text = "Огромный кот хочет обниматься. На третьем громком «мяу» сожми руку и держи, пока кот не мурлыкнет «Мрр!», — тогда отпусти."
+autowrap_mode = 3
+
+[node name="CardInfo" type="Label" parent="Card/CardPanel/Box" unique_id=1018045226]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 24
+text = "Навык «Удержание»: уровень 1 · прохождений 35 · лучший счёт 100%"
+autowrap_mode = 3
+
+[node name="CardMenu" type="VBoxContainer" parent="Card/CardPanel/Box" unique_id=844577883]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("3_menu")
+
+[node name="Template" type="Button" parent="Card/CardPanel/Box/CardMenu" unique_id=802702065]
+editor_description = "Образец кнопки: по нему код делает пункты меню. Вид правь здесь."
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_colors/font_focus_color = Color(0.94902, 0.788235, 0.298039, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+text = "Играть · Ожидание"
+
+[node name="CardHint" type="Label" parent="Card/CardPanel/Box" unique_id=1381338247]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.388235, 0.439216, 1)
+theme_override_font_sizes/font_size = 22
+text = "Разжать — следующий пункт · Сжать — выбрать · Esc — назад"

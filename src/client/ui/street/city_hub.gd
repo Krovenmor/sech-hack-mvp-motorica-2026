@@ -1,6 +1,8 @@
 extends Node2D
 ## Карта города — главный экран (ГДД 10.1). Арт и расстановка зданий — в ui/street/city_map.tscn,
-## здесь логика. Здания мест (StreetMap, data/street.json) при открытии скрыты; выбранное
+## интерфейс (шапка, подсказка, значок Бюро, табличка, меню у здания) — в ui/street/city_hub_ui.tscn:
+## раскладку и вид правит художник, код находит узлы по уникальным именам и подставляет тексты.
+## Здесь логика. Здания мест (StreetMap, data/street.json) при открытии скрыты; выбранное
 ## проявляется и пульсирует яркостью. «Сжать» — камера подлетает к зданию, рядом меню с описанием
 ## задания, прогрессом и выбором режима; «Назад» — камера отлетает обратно.
 ## Разжать — следующее место, Сжать — выбрать (ГДД 9.2); стрелки, Enter, Esc, мышь тоже работают.
@@ -16,9 +18,8 @@ signal play_requested(minigame_id: String, mode: Tempo.Mode)
 signal scene_requested(path: String)
 
 const MAP_SCENE := "res://ui/street/city_map.tscn"
+const UI_SCENE := "res://ui/street/city_hub_ui.tscn"
 const VIEW := Vector2(1920, 1080)
-const TEXT := Color("1d1f24")
-const DIM := Color("5c6370")
 const FOCUS := Color("f2c94c")
 const MITTEN := Color("e76f51")
 const FADE_S := 0.25
@@ -30,18 +31,19 @@ const ZOOM := 1.8
 const FLY_S := 0.6
 ## Где на экране здание, пока открыто меню, — доля ширины от его края; меню — с другой стороны.
 const BUILDING_SCREEN_X := 0.27
-## Где ждёт Варежка: пока ничего не выбрано и на значке Бюро (он справа внизу: слева — метро).
+## Где ждёт Варежка, пока ничего не выбрано; у значка Бюро — на его верхнем краю.
 const MITTEN_HOME := Vector2(760, 900)
-const MITTEN_BADGE := Vector2(VIEW.x - 220, 860)
 const SOUND_GAME := "city_map"
 ## Громкость звуков карты, дБ (0 — как в файле, −6 — вдвое тише): фон, выбор места, подлёт камеры
 ## к зданию по «Сжать». Касается и записанных файлов, и синтезированных заглушек.
 const AMBIENCE_DB := -14.0
 const FOCUS_DB := -10.0
 const FLY_DB := -18.0
-## Табличка над выбранным зданием; выше PLATE_MIN_Y — заголовок экрана.
-const PLATE_SIZE := Vector2(520, 100)
+## Табличка над выбранным зданием: выше PLATE_MIN_Y — шапка экрана, тогда табличка под зданием.
+## PLATE_GAP — от здания до хвостика таблички, PLATE_TAIL — половина ширины хвостика.
 const PLATE_MIN_Y := 160.0
+const PLATE_GAP := 18.0
+const PLATE_TAIL := 18.0
 
 ## Сцена сама запускает игру через App.launch; прогон сцен выключает и слушает play_requested.
 @export var launches := true
@@ -56,7 +58,6 @@ var _fades := {}
 var _camera: Camera2D
 var _camera_tween: Tween
 var _overlay: Node2D
-var _font: Font
 ## Жест засчитывается, только если начался позже (как в GestureMenu): жест, начатый ещё в игре
 ## или в меню, на карте не сработает.
 var _active_since_usec := 0
@@ -67,14 +68,24 @@ var _card_place: Label
 var _card_text: Label
 var _card_info: Label
 var _menu: GestureMenu
-var _badge: PanelContainer
+## Раскладка панели меню из сцены (для здания слева): anchor_left, anchor_right, offset_left,
+## offset_right, grow_horizontal. Для здания справа — зеркально.
+var _card_layout := []
+var _badge: Control
+## Своя копия стиля значка: рамку выбора красим на ходу.
 var _badge_style: StyleBoxFlat
+## Табличка живёт в мире (под камерой), хвостик рисует _overlay цветом её фона.
+var _plate: Control
+var _plate_title: Label
+var _plate_action: Label
+var _plate_color := Color.WHITE
+## [острие, край таблички по y] — пусто, пока таблички нет.
+var _plate_tail := []
 var _mitten: MittenGuide
 var _sounds := SoundBank.new()
 
 
 func _ready() -> void:
-	_font = ThemeDB.fallback_font
 	street = StreetMap.load_file(StreetMap.PATH, App.catalog)
 	if not street.is_valid():
 		Log.error("app", "карта: %s" % "; ".join(PackedStringArray(street.errors)))
@@ -120,8 +131,10 @@ func _process(_delta: float) -> void:
 		building.modulate = Color(pulse, pulse, pulse, building.modulate.a)
 	if _badge != null:
 		var on_badge: bool = focus >= 0 and not _buildings.has(focus) and street.places[focus].scene != ""
-		_badge_style.border_color = FOCUS if on_badge else Color(1, 1, 1, 0)
+		if _badge_style != null:
+			_badge_style.border_color = FOCUS if on_badge else Color(FOCUS, 0.0)
 		_badge.modulate = Color(pulse, pulse, pulse) if on_badge else Color.WHITE
+	_update_plate()
 	_overlay.queue_redraw()
 
 
@@ -212,7 +225,7 @@ func _mitten_spot(index: int) -> Vector2:
 		return MITTEN_HOME
 	var sprite := _buildings.get(index) as Sprite2D
 	if sprite == null or sprite.texture == null:
-		return MITTEN_BADGE if street.places[index].scene != "" else MITTEN_HOME
+		return _badge_spot() if street.places[index].scene != "" else MITTEN_HOME
 	var half := sprite.texture.get_size() * sprite.global_scale.abs() / 2.0
 	return sprite.global_position + Vector2(half.x * 0.45, half.y * 0.75)
 
@@ -270,8 +283,7 @@ func open_card() -> void:
 	else:
 		_menu.set_items([[&"back", "Назад"]])
 	var building_left := _place_position(focus).x < VIEW.x / 2.0
-	_card_panel.anchor_left = 0.52 if building_left else 0.04
-	_card_panel.anchor_right = 0.96 if building_left else 0.48
+	_place_card(building_left)
 	_fly_to(focus, building_left)
 	_card.show()
 	_menu.activate(1 if entry != null and App.preferred_mode == Tempo.Mode.RHYTHM else 0)
@@ -347,140 +359,119 @@ func _progress_text(entry: MinigameEntry) -> String:
 	]
 
 
-# --- Рисование: табличка над выбранным зданием ---
+# --- Табличка над выбранным зданием ---
 
-func _draw_overlay() -> void:
+func _update_plate() -> void:
 	var sprite := _buildings.get(focus) as Sprite2D
 	if sprite == null or _card.visible or sprite.texture == null:
+		_plate.hide()
+		_plate_tail = []
 		return
 	var place: Dictionary = street.places[focus]
+	_plate_title.text = place.title
+	_plate_action.text = "Сжать (F) — зайти" if street.is_open(focus) else place.soon
+	_plate.show()
+	_plate.reset_size()
+	var plate_size := _plate.size
 	var half_height := sprite.texture.get_height() * absf(sprite.global_scale.y) / 2.0
 	var top := sprite.global_position.y - half_height
-	# Сверху у края карты места нет (там заголовок) — табличка под зданием, хвостиком вверх.
-	var above := top - PLATE_SIZE.y - 24.0 >= PLATE_MIN_Y
-	var anchor := Vector2(sprite.global_position.x, top if above else sprite.global_position.y + half_height)
-	var plate := Rect2(Vector2(anchor.x - PLATE_SIZE.x / 2.0, anchor.y - PLATE_SIZE.y - 18.0 if above else anchor.y + 18.0), PLATE_SIZE)
-	plate.position.x = clampf(plate.position.x, 16.0, VIEW.x - plate.size.x - 16.0)
-	Sketch.rounded_rect(_overlay, plate, Color.WHITE, 24.0)
-	var edge := plate.end.y if above else plate.position.y
-	_overlay.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 18, edge), Vector2(anchor.x + 18, edge), anchor]), Color.WHITE)
-	Sketch.text(_overlay, _font, plate.position + Vector2(0, 44), place.title, 34, TEXT, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x)
-	var action: String = "Сжать (F) — зайти" if street.is_open(focus) else place.soon
-	Sketch.text(_overlay, _font, plate.position + Vector2(0, 82), action, 24, DIM, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x)
+	# Сверху у края карты места нет (там шапка) — табличка под зданием, хвостиком вверх.
+	var above := top - plate_size.y - PLATE_GAP - 6.0 >= PLATE_MIN_Y
+	var tip := Vector2(sprite.global_position.x, top if above else sprite.global_position.y + half_height)
+	var at := Vector2(tip.x - plate_size.x / 2.0, tip.y - plate_size.y - PLATE_GAP if above else tip.y + PLATE_GAP)
+	at.x = clampf(at.x, 16.0, VIEW.x - plate_size.x - 16.0)
+	_plate.position = at
+	_plate_tail = [tip, at.y + plate_size.y if above else at.y]
 
 
-# --- Интерфейс ---
+func _draw_overlay() -> void:
+	if _plate_tail.is_empty():
+		return
+	var tip: Vector2 = _plate_tail[0]
+	var edge: float = _plate_tail[1]
+	_overlay.draw_colored_polygon(PackedVector2Array([Vector2(tip.x - PLATE_TAIL, edge), Vector2(tip.x + PLATE_TAIL, edge), tip]), _plate_color)
+
+
+# --- Интерфейс: сцена ui/street/city_hub_ui.tscn ---
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var header := _plate()
-	header.position = Vector2(32, 28)
-	layer.add_child(header)
-	var header_box := VBoxContainer.new()
-	header.add_child(header_box)
-	header_box.add_child(_label(48, TEXT, "На все руки"))
-	header_box.add_child(_label(24, DIM, "Мастер: %s" % App.profile.nickname))
-	header_box.add_child(_label(24, DIM, MasterRanks.progress_text(App.progress.xp)))
-	var indicator := SignalIndicator.new()
-	indicator.align_right = true
-	indicator.position = Vector2(VIEW.x - 760 - 32, 32)
-	layer.add_child(indicator)
-	var hint := _plate()
-	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint.offset_bottom = -24.0
-	hint.add_child(_label(24, TEXT, "Разжать (J) — следующее место · Сжать (F) — выбрать · F12 — меню разработчика"))
-	layer.add_child(hint)
-	_build_badge(layer)
-	_build_card(layer)
+	var ui: Control = (load(UI_SCENE) as PackedScene).instantiate()
+	layer.add_child(ui)
+	(ui.get_node("%Nickname") as Label).text = "Мастер: %s" % App.profile.nickname
+	(ui.get_node("%Rank") as Label).text = MasterRanks.progress_text(App.progress.xp)
+	_setup_badge(ui)
+	_setup_plate(ui)
+	_card = ui.get_node("%Card")
+	_card_panel = ui.get_node("%CardPanel")
+	_card_title = ui.get_node("%CardTitle")
+	_card_place = ui.get_node("%CardPlace")
+	_card_text = ui.get_node("%CardText")
+	_card_info = ui.get_node("%CardInfo")
+	_menu = ui.get_node("%CardMenu")
+	_menu.chosen.connect(_on_card_chosen)
+	_card_layout = [_card_panel.anchor_left, _card_panel.anchor_right, _card_panel.offset_left, _card_panel.offset_right, _card_panel.grow_horizontal]
+	_card.hide()
 
 
-## Значок места без здания на карте (Бюро): название и подпись — description.
-func _build_badge(layer: CanvasLayer) -> void:
+## Значок места без здания на карте (Бюро): название и подпись (description) — из места.
+func _setup_badge(ui: Control) -> void:
+	_badge = ui.get_node("%Badge")
 	var index := -1
 	for i in street.places.size():
 		if street.places[i].scene != "" and not _buildings.has(i):
 			index = i
 	if index < 0:
+		_badge.hide()
+		_badge = null
 		return
-	_badge = PanelContainer.new()
-	_badge_style = StyleBoxFlat.new()
-	_badge_style.bg_color = Color(1, 1, 1, 0.9)
-	_badge_style.set_corner_radius_all(22)
-	_badge_style.set_content_margin_all(14)
-	_badge_style.set_border_width_all(5)
-	_badge.add_theme_stylebox_override("panel", _badge_style)
-	_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_badge.offset_right = -32.0
-	# Над подсказкой внизу: она по центру и широкая, у правого края они бы наложились.
-	_badge.offset_bottom = -106.0
-	layer.add_child(_badge)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_badge.add_child(row)
-	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(70, 80)
-	icon.draw.connect(func() -> void:
-		Sketch.hand(icon, Vector2(35, 46), 0.0, 0.6, MITTEN, 0.3)
-		Sketch.face(icon, Vector2(35, 50), 15.0, &"happy")
-	)
-	row.add_child(icon)
-	var texts := VBoxContainer.new()
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.add_child(_label(26, TEXT, street.places[index].title))
-	texts.add_child(_label(20, DIM, street.places[index].description))
-	row.add_child(texts)
+	(ui.get_node("%BadgeTitle") as Label).text = street.places[index].title
+	(ui.get_node("%BadgeText") as Label).text = street.places[index].description
+	var style := _badge.get_theme_stylebox("panel") as StyleBoxFlat
+	if style != null:
+		_badge_style = style.duplicate()
+		_badge.add_theme_stylebox_override("panel", _badge_style)
+	# Варежку рисуем только на пустом Control: картинку художника не трогаем.
+	var icon := ui.get_node_or_null("%BadgeIcon") as Control
+	if icon != null and icon.get_class() == "Control":
+		icon.draw.connect(func() -> void:
+			var center := icon.size / 2.0
+			Sketch.hand(icon, center + Vector2(0, 6), 0.0, 0.6, MITTEN, 0.3)
+			Sketch.face(icon, center + Vector2(0, 10), 15.0, &"happy")
+		)
 
 
-func _build_card(layer: CanvasLayer) -> void:
-	_card = Control.new()
-	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_card)
-	_card_panel = PanelContainer.new()
-	_card_panel.anchor_top = 0.5
-	_card_panel.anchor_bottom = 0.5
-	_card_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color.WHITE
-	style.set_corner_radius_all(28)
-	style.set_content_margin_all(40)
-	_card_panel.add_theme_stylebox_override("panel", style)
-	_card.add_child(_card_panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	_card_panel.add_child(box)
-	_card_title = _label(52, TEXT)
-	_card_place = _label(26, DIM)
-	_card_text = _label(28, TEXT)
-	_card_info = _label(24, DIM)
-	for label: Label in [_card_text, _card_info]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_menu = GestureMenu.new()
-	_menu.chosen.connect(_on_card_chosen)
-	for node: Control in [_card_title, _card_place, _card_text, _card_info, _menu]:
-		box.add_child(node)
-	box.add_child(_label(22, DIM, "Разжать — следующий пункт · Сжать — выбрать · Esc — назад"))
-	_card.hide()
+## Варежка у значка Бюро — на его верхнем краю.
+func _badge_spot() -> Vector2:
+	if _badge == null:
+		return MITTEN_HOME
+	var rect := _badge.get_global_rect()
+	return rect.position + Vector2(rect.size.x * 0.55, -5.0)
 
 
-func _plate() -> PanelContainer:
-	var plate := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.88)
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(16)
-	plate.add_theme_stylebox_override("panel", style)
-	return plate
+## Табличка переезжает из интерфейса в мир, чтобы стоять над зданием и при движении камеры.
+func _setup_plate(ui: Control) -> void:
+	_plate = ui.get_node("%Plate")
+	_plate_title = ui.get_node("%PlateTitle")
+	_plate_action = ui.get_node("%PlateAction")
+	var style := _plate.get_theme_stylebox("panel") as StyleBoxFlat
+	if style != null:
+		_plate_color = style.bg_color
+	_plate.get_parent().remove_child(_plate)
+	_overlay.add_child(_plate)
+	_plate.hide()
 
 
-func _label(font_size: int, color: Color, text: String = "") -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+## Меню со свободной стороны: building_left — как в сцене, иначе — зеркально.
+func _place_card(building_left: bool) -> void:
+	var layout := _card_layout
+	var mirrored := not building_left
+	_card_panel.set_anchor(SIDE_LEFT, 1.0 - layout[1] if mirrored else layout[0], false, false)
+	_card_panel.set_anchor(SIDE_RIGHT, 1.0 - layout[0] if mirrored else layout[1], false, false)
+	_card_panel.offset_left = -layout[3] if mirrored else layout[2]
+	_card_panel.offset_right = -layout[2] if mirrored else layout[3]
+	var grow: Control.GrowDirection = layout[4]
+	if mirrored and grow != Control.GROW_DIRECTION_BOTH:
+		grow = Control.GROW_DIRECTION_END if grow == Control.GROW_DIRECTION_BEGIN else Control.GROW_DIRECTION_BEGIN
+	_card_panel.grow_horizontal = grow

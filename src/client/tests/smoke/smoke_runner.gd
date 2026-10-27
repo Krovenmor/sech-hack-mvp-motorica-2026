@@ -209,7 +209,7 @@ func _case_bureau() -> void:
 	await get_tree().create_timer(0.2).timeout
 	for ch in [Emg.A, Emg.B, Emg.A]:
 		await _tap(ch)
-	var card_shown: bool = (bureau.get("_card") as Control).visible
+	var card_shown: bool = (bureau.get("_card_view") as Control).visible
 	for ch in [Emg.A, Emg.B, Emg.A]:
 		await _tap(ch)
 	var expected := [App.CALIBRATION_SCENE, App.HUB_SCENE]

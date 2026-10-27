@@ -2,6 +2,8 @@ class_name GestureMenu
 extends VBoxContainer
 ## Меню, которым можно управлять жестами (ГДД 9.2): «Разжать» — следующий пункт,
 ## «Сжать» — выбрать. Клавиатура (стрелки, Enter) и мышь работают как обычно.
+## В сцене вид кнопок задаёт образец — первая кнопка-ребёнок меню (их правит художник); кнопки
+## в сцене только для вида и в игре убираются. Без образца — кнопки по умолчанию.
 
 signal chosen(id: StringName)
 
@@ -12,11 +14,20 @@ var _ids: Array[StringName] = []
 ## Когда меню стало активным. Жест засчитывается, только если начался позже:
 ## так жест, начатый ещё в игре, не нажмёт кнопку, а новый сработает сразу.
 var _active_since_usec := 0
+var _template: Button
+var _template_taken := false
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 10)
+	if not has_theme_constant_override("separation"):
+		add_theme_constant_override("separation", 10)
+	_take_template()
 	EmgInput.onset.connect(_on_onset)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _template != null:
+		_template.free()
 
 
 ## items: [[id, подпись], …]
@@ -25,23 +36,43 @@ func set_items(items: Array) -> void:
 		button.queue_free()
 	_buttons.clear()
 	_ids.clear()
+	_take_template()
+	for item: Array in items:
+		var button: Button = _template.duplicate() if _template != null else _default_button()
+		button.text = item[1]
+		button.pressed.connect(_choose.bind(StringName(item[0])))
+		add_child(button)
+		_buttons.append(button)
+		_ids.append(StringName(item[0]))
+
+
+func _default_button() -> Button:
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.set_border_width_all(6)
 	focus.border_color = FOCUS_COLOR
 	focus.set_corner_radius_all(8)
 	focus.set_expand_margin_all(4)
-	for item: Array in items:
-		var button := Button.new()
-		button.text = item[1]
-		button.custom_minimum_size = Vector2(0, 64)
-		button.add_theme_font_size_override("font_size", 30)
-		button.add_theme_stylebox_override("focus", focus)
-		button.add_theme_color_override("font_focus_color", FOCUS_COLOR)
-		button.pressed.connect(_choose.bind(StringName(item[0])))
-		add_child(button)
-		_buttons.append(button)
-		_ids.append(StringName(item[0]))
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(0, 64)
+	button.add_theme_font_size_override("font_size", 30)
+	button.add_theme_stylebox_override("focus", focus)
+	button.add_theme_color_override("font_focus_color", FOCUS_COLOR)
+	return button
+
+
+## Кнопки из сцены: первая — образец, остальные убираем.
+func _take_template() -> void:
+	if _template_taken:
+		return
+	_template_taken = true
+	for child in get_children():
+		if child is Button:
+			remove_child(child)
+			if _template == null:
+				_template = child
+			else:
+				child.free()
 
 
 func activate(focus_index: int = 0) -> void:
