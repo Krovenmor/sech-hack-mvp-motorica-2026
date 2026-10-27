@@ -14,9 +14,18 @@
 [ext_resource type="Texture2D" uid="uid://uq0yqc24tyfb" path="res://assets/visuals/city_map/background/Walker_2.png" id="12_15wbf"]
 [ext_resource type="Texture2D" uid="uid://cgbvm1qrthhcx" path="res://assets/visuals/city_map/background/city_map_houses_1.png" id="12_x8oq8"]
 [ext_resource type="Texture2D" uid="uid://cny4sjskkfbmq" path="res://assets/visuals/city_map/background/Walker_3.png" id="12_xje5y"]
+[ext_resource type="Script" uid="uid://felknrn7n2wk" path="res://ui/street/ambient/crossroad.gd" id="13_dby2s"]
+[ext_resource type="Script" uid="uid://bv4ggpjn0aj6t" path="res://ui/street/ambient/path_driver.gd" id="14_084wt"]
 [ext_resource type="Texture2D" uid="uid://0njkbc1xnri4" path="res://assets/visuals/city_map/background/Walker_4.png" id="14_donhn"]
 [ext_resource type="Texture2D" uid="uid://cv8a7q5q5e7su" path="res://assets/visuals/city_map/background/city_map_frame.png" id="14_x8oq8"]
 [ext_resource type="Texture2D" uid="uid://dm52g48gw86lr" path="res://assets/visuals/city_map/background/car_1.png" id="15_donhn"]
+[ext_resource type="Texture2D" uid="uid://bb4v4kf6vleij" path="res://assets/visuals/city_map/background/houses_2.png" id="16_k1rws"]
+[ext_resource type="Texture2D" uid="uid://cfu58wnydpomc" path="res://assets/visuals/city_map/background/houses_3.png" id="17_hxmn1"]
+[ext_resource type="Texture2D" uid="uid://ddkr37upry1u5" path="res://assets/visuals/city_map/background/houses_5.png" id="17_mkekw"]
+[ext_resource type="Texture2D" uid="uid://bnxh215x0f2nc" path="res://assets/visuals/city_map/background/houses_4.png" id="18_xhkkq"]
+[ext_resource type="Texture2D" uid="uid://bolg0cm1bnd1l" path="res://assets/visuals/city_map/background/houses_6.png" id="19_06em8"]
+[ext_resource type="Texture2D" uid="uid://bpns4hrylgt46" path="res://assets/visuals/city_map/background/houses_7.png" id="20_twb6r"]
+[ext_resource type="AudioStream" uid="uid://d1253aie06mxd" path="res://assets/audio/city_map/background/street-ambience.mp3" id="26_6fqo4"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
 animations = [{
@@ -31,18 +40,6 @@ animations = [{
 "name": &"cy_background_map",
 "speed": 3.0
 }]
-
-[sub_resource type="Curve2D" id="Curve2D_8udrj"]
-_data = {
-"points": PackedVector2Array(0, 0, 0, 0, 1224, 1047, 0, 0, 0, 0, 1274, 979, 0, 0, 0, 0, 1328, 869, 0, 0, 0, 0, 1394, 806, 0, 0, 0, 0, 1474, 772, 0, 0, 0, 0, 1571, 755, 0, 0, 0, 0, 1662, 752, 0, 0, 0, 0, 1740, 724, 0, 0, 0, 0, 1817, 676, 0, 0, 0, 0, 1867, 628)
-}
-point_count = 10
-
-[sub_resource type="Curve2D" id="Curve2D_xje5y"]
-_data = {
-"points": PackedVector2Array(0, 0, 0, 0, 700, 515, 0, 0, 0, 0, 725, 503, 0, 0, 0, 0, 753, 498)
-}
-point_count = 3
 
 [sub_resource type="Curve2D" id="Curve2D_ibbto"]
 _data = {
@@ -70,9 +67,33 @@ point_count = 17
 
 [sub_resource type="Curve2D" id="Curve2D_hxmn1"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 199, 1095, 0, 0, 0, 0, 426, 946, 0, 0, 0, 0, 596, 847, 0, 0, 0, 0, 752, 762, 0, 0, 0, 0, 908, 671, 0, 0, 0, 0, 1036, 594, 0, 0, 0, 0, 1139, 525, 0, 0, 0, 0, 1333, 402, 0, 0, 0, 0, 1392, 361, 0, 0, 0, 0, 1257, 277, 0, 0, 0, 0, 1035, 145, 0, 0, 0, 0, 991, 113, 0, 0, 0, 0, 1106, 46, 0, 0, 0, 0, 1232, -43, 0, 0, 0, 0, 1361, -132)
+"points": PackedVector2Array(0, 0, 0, 0, 200, 1095, 0, 0, 0, 0, 442, 952, 0, 0, 0, 0, 612, 850, 0, 0, 0, 0, 764, 767, 0, 0, 0, 0, 922, 671, 0, 0, 0, 0, 1045, 594, 0, 0, 0, 0, 1156, 525, 0, 0, 0, 0, 1335, 411, 0, 0, 0, 0, 1394, 375, 0, 0, 0, 0, 1244, 282, 0, 0, 0, 0, 1073, 174, 0, 0, 0, 0, 987, 112, 0, 0, 0, 0, 1102, 45, 0, 0, 0, 0, 1232, -43, 0, 0, 0, 0, 1361, -132)
 }
 point_count = 15
+
+[sub_resource type="Curve2D" id="Curve2D_dby2s"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -30, 125, 0, 0, 0, 0, 203, 295, 0, 0, 0, 0, 423, 433, 0, 0, 0, 0, 552, 355, 0, 0, 0, 0, 726, 247, 0, 0, 0, 0, 820, 326, 0, 0, 0, 0, 875, 395, 0, 0, 0, 0, 925, 460, 0, 0, 0, 0, 974, 516, 0, 0, 0, 0, 1063, 571, 0, 0, 0, 0, 1102, 590, 0, 0, 0, 0, 709, 821, 0, 0, 0, 0, 407, 995, 0, 0, 0, 0, 193, 1152)
+}
+point_count = 14
+
+[sub_resource type="Curve2D" id="Curve2D_06em8"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 1336, -88, 0, 0, 0, 0, 1024, 108, 0, 0, 0, 0, 789, 238, 0, 0, 0, 0, 591, 360, 0, 0, 0, 0, 326, 519, 0, 0, 0, 0, 140, 632, 0, 0, 0, 0, -54, 753)
+}
+point_count = 7
+
+[sub_resource type="Curve2D" id="Curve2D_8udrj"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 1224, 1047, 0, 0, 0, 0, 1274, 979, 0, 0, 0, 0, 1328, 869, 0, 0, 0, 0, 1394, 806, 0, 0, 0, 0, 1474, 772, 0, 0, 0, 0, 1571, 755, 0, 0, 0, 0, 1662, 752, 0, 0, 0, 0, 1740, 724, 0, 0, 0, 0, 1817, 676, 0, 0, 0, 0, 1867, 628)
+}
+point_count = 10
+
+[sub_resource type="Curve2D" id="Curve2D_xje5y"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 700, 515, 0, 0, 0, 0, 725, 503, 0, 0, 0, 0, 753, 498)
+}
+point_count = 3
 
 [node name="CityMap" type="Control" unique_id=909883161]
 layout_mode = 3
@@ -108,75 +129,6 @@ texture = ExtResource("4_26vjn")
 position = Vector2(1592.15, 265)
 scale = Vector2(0.7999999, 0.60267854)
 texture = ExtResource("5_e1es1")
-
-[node name="ChimneySmoke" parent="." unique_id=1235943556 instance=ExtResource("6_l6q7y")]
-position = Vector2(676, 292)
-color = Color(0.8619529, 0.8457778, 0.8188138, 1)
-
-[node name="ChimneySmoke2" parent="." unique_id=162375782 instance=ExtResource("6_l6q7y")]
-position = Vector2(443, 105)
-amount = 20
-color = Color(0.9019608, 0.78039217, 0.87058824, 1)
-
-[node name="ChimneySmoke3" parent="." unique_id=346177197 instance=ExtResource("6_l6q7y")]
-position = Vector2(1326, 540)
-lifetime = 6.93
-scale_amount_min = 0.5
-scale_amount_max = 0.5
-
-[node name="ChimneySmoke4" parent="." unique_id=505683178 instance=ExtResource("6_l6q7y")]
-position = Vector2(822, 772)
-lifetime = 2.0999999999999996
-scale_amount_min = 0.2
-
-[node name="ChimneySmoke5" parent="." unique_id=1816079557 instance=ExtResource("6_l6q7y")]
-position = Vector2(250, 749)
-scale_amount_min = 0.4
-color = Color(0.837341, 0.9390441, 0.64496785, 1)
-
-[node name="Pigeons" parent="." unique_id=681618818 instance=ExtResource("7_vpt5j")]
-position = Vector2(1752, 931)
-
-[node name="LeafDrift" parent="." unique_id=1432939528 instance=ExtResource("8_1m3mv")]
-position = Vector2(1210, 813)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift2" parent="." unique_id=1990353666 instance=ExtResource("8_1m3mv")]
-position = Vector2(1032, 946)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift3" parent="." unique_id=728119 instance=ExtResource("8_1m3mv")]
-position = Vector2(1393, 687)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift4" parent="." unique_id=1541877258 instance=ExtResource("8_1m3mv")]
-position = Vector2(1613, 559)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift5" parent="." unique_id=1110973265 instance=ExtResource("8_1m3mv")]
-position = Vector2(1508, 834)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift6" parent="." unique_id=799632477 instance=ExtResource("8_1m3mv")]
-position = Vector2(1727, 850)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="LeafDrift7" parent="." unique_id=1013354193 instance=ExtResource("8_1m3mv")]
-position = Vector2(652, 531)
-colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
-
-[node name="PathSparkles" type="Path2D" parent="." unique_id=224916571]
-curve = SubResource("Curve2D_8udrj")
-script = ExtResource("9_xrbyv")
-metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
-
-[node name="PathSparkles2" type="Path2D" parent="." unique_id=227620513]
-curve = SubResource("Curve2D_xje5y")
-script = ExtResource("9_xrbyv")
-rate = 2.0
-width = 20.0
-size = 4.0
-metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
 
 [node name="WalkingPath_1" type="Path2D" parent="." unique_id=1628971022]
 curve = SubResource("Curve2D_ibbto")
@@ -457,31 +409,217 @@ texture = ExtResource("14_donhn")
 [node name="CarPath_1" type="Path2D" parent="." unique_id=1258704202]
 curve = SubResource("Curve2D_hxmn1")
 
-[node name="PathWalker" type="PathFollow2D" parent="CarPath_1" unique_id=68183288]
-position = Vector2(199, 1095)
-rotation = -0.58085257
-script = ExtResource("10_8udrj")
+[node name="PathDriver" type="PathFollow2D" parent="CarPath_1" unique_id=68183288]
+position = Vector2(200, 1095)
+rotation = -0.5337082
+script = ExtResource("14_084wt")
 speed = 120.0
-ping_pong = false
+speed_variation = 0.2
 pause_at_ends = 3.0
 bob_height = 2.0
+bob_rate = 4.0
 metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
 
-[node name="Sprite2D" type="Sprite2D" parent="CarPath_1/PathWalker" unique_id=1037167506]
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_1/PathDriver" unique_id=1037167506]
 modulate = Color(0.8533118, 0.81296104, 0.8939651, 1)
 rotation = 0.62831855
 scale = Vector2(0.9, 0.9)
 texture = ExtResource("15_donhn")
 
+[node name="PathDriver2" type="PathFollow2D" parent="CarPath_1" unique_id=437850475]
+position = Vector2(200, 1095)
+rotation = -0.5337082
+script = ExtResource("14_084wt")
+speed = 120.0
+speed_variation = 0.2
+pause_at_ends = 3.0
+bob_height = 2.0
+bob_rate = 4.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_1/PathDriver2" unique_id=401188916]
+modulate = Color(0.9529412, 0.69411767, 0.56078434, 1)
+rotation = 0.62831855
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("15_donhn")
+
+[node name="CarPath_2" type="Path2D" parent="." unique_id=698161451]
+curve = SubResource("Curve2D_dby2s")
+
+[node name="PathDriver" type="PathFollow2D" parent="CarPath_2" unique_id=255309622]
+position = Vector2(-30, 125)
+rotation = 0.6303258
+script = ExtResource("14_084wt")
+bob_height = 2.0
+bob_rate = 4.0
+metadata/_custom_type_script = "uid://bv4ggpjn0aj6t"
+
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_2/PathDriver" unique_id=1306571818]
+modulate = Color(0.9454997, 0.984891, 0.78087926, 1)
+rotation = -0.62831855
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("15_donhn")
+flip_h = true
+
+[node name="PathDriver2" type="PathFollow2D" parent="CarPath_2" unique_id=1646353729]
+position = Vector2(-30, 125)
+rotation = 0.6303258
+script = ExtResource("14_084wt")
+bob_height = 2.0
+bob_rate = 4.0
+metadata/_custom_type_script = "uid://bv4ggpjn0aj6t"
+
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_2/PathDriver2" unique_id=1443712216]
+modulate = Color(0.96113783, 0.5120744, 0.57610226, 1)
+rotation = -0.62831855
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("15_donhn")
+flip_h = true
+
+[node name="CarPath_3" type="Path2D" parent="." unique_id=2091791622]
+curve = SubResource("Curve2D_06em8")
+
+[node name="PathDriver" type="PathFollow2D" parent="CarPath_3" unique_id=300557304]
+position = Vector2(1336, -88)
+rotation = 2.5806918
+script = ExtResource("14_084wt")
+bob_height = 2.0
+bob_rate = 4.0
+metadata/_custom_type_script = "uid://bv4ggpjn0aj6t"
+
+[node name="Sprite2D" type="Sprite2D" parent="CarPath_3/PathDriver" unique_id=501011821]
+rotation = -2.5830872
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("15_donhn")
+
+[node name="Crossroad" type="Node2D" parent="." unique_id=317585116]
+position = Vector2(1070.82, 604)
+script = ExtResource("13_dby2s")
+metadata/_custom_type_script = "uid://felknrn7n2wk"
+
+[node name="Crossroad2" type="Node2D" parent="." unique_id=1917509912]
+position = Vector2(976, 141)
+script = ExtResource("13_dby2s")
+metadata/_custom_type_script = "uid://felknrn7n2wk"
+
+[node name="Crossroad3" type="Node2D" parent="." unique_id=1681445047]
+position = Vector2(743, 269)
+script = ExtResource("13_dby2s")
+metadata/_custom_type_script = "uid://felknrn7n2wk"
+
+[node name="Crossroad4" type="Node2D" parent="." unique_id=1954959268]
+position = Vector2(400, 468)
+script = ExtResource("13_dby2s")
+metadata/_custom_type_script = "uid://felknrn7n2wk"
+
 [node name="HousesGroup" type="Node2D" parent="." unique_id=1678882530]
 modulate = Color(0.8646751, 0.86467516, 0.8646751, 1)
+scale = Vector2(0.7999999, 0.60267854)
 
 [node name="Houses_1" type="Sprite2D" parent="HousesGroup" unique_id=947524990]
-position = Vector2(1072.32, 340.8852)
-scale = Vector2(0.7999999, 0.60267854)
+position = Vector2(1340.0002, 564.1482)
 texture = ExtResource("12_x8oq8")
+
+[node name="Houses_2" type="Sprite2D" parent="HousesGroup" unique_id=1447459780]
+position = Vector2(1610.23, 936.812)
+texture = ExtResource("16_k1rws")
+
+[node name="Houses_3" type="Sprite2D" parent="HousesGroup" unique_id=727515219]
+position = Vector2(1216.9, 1217.896)
+texture = ExtResource("17_hxmn1")
+
+[node name="Houses_4" type="Sprite2D" parent="HousesGroup" unique_id=996531491]
+position = Vector2(835.44, 1575.257)
+texture = ExtResource("18_xhkkq")
+
+[node name="Houses_5" type="Sprite2D" parent="HousesGroup" unique_id=293383135]
+position = Vector2(828.48, 852.39)
+texture = ExtResource("17_mkekw")
+
+[node name="Houses_6" type="Sprite2D" parent="HousesGroup" unique_id=315033440]
+position = Vector2(1596.58, 198.521)
+texture = ExtResource("19_06em8")
+
+[node name="Houses_7" type="Sprite2D" parent="HousesGroup" unique_id=1034351282]
+position = Vector2(218.92, 1087.285)
+texture = ExtResource("20_twb6r")
+
+[node name="Pigeons" parent="." unique_id=681618818 instance=ExtResource("7_vpt5j")]
+position = Vector2(1752, 931)
+
+[node name="PathSparkles" type="Path2D" parent="." unique_id=224916571]
+curve = SubResource("Curve2D_8udrj")
+script = ExtResource("9_xrbyv")
+metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
+
+[node name="PathSparkles2" type="Path2D" parent="." unique_id=227620513]
+curve = SubResource("Curve2D_xje5y")
+script = ExtResource("9_xrbyv")
+rate = 2.0
+width = 20.0
+size = 4.0
+metadata/_custom_type_script = "uid://bp0mkeqmupsfp"
+
+[node name="LeafDrift" parent="." unique_id=1432939528 instance=ExtResource("8_1m3mv")]
+position = Vector2(1210, 813)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift2" parent="." unique_id=1990353666 instance=ExtResource("8_1m3mv")]
+position = Vector2(1032, 946)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift3" parent="." unique_id=728119 instance=ExtResource("8_1m3mv")]
+position = Vector2(1393, 687)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift4" parent="." unique_id=1541877258 instance=ExtResource("8_1m3mv")]
+position = Vector2(1613, 559)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift5" parent="." unique_id=1110973265 instance=ExtResource("8_1m3mv")]
+position = Vector2(1508, 834)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift6" parent="." unique_id=799632477 instance=ExtResource("8_1m3mv")]
+position = Vector2(1727, 850)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="LeafDrift7" parent="." unique_id=1013354193 instance=ExtResource("8_1m3mv")]
+position = Vector2(652, 531)
+colors = PackedColorArray(0.54901963, 0.75686276, 0.32156864, 1, 0.627451, 0.83137256, 0.40784314, 1, 0.9647059, 0.73333335, 0.25882354, 1, 0.9137255, 0.627451, 0.23137255, 1)
+
+[node name="ChimneySmoke" parent="." unique_id=1235943556 instance=ExtResource("6_l6q7y")]
+position = Vector2(676, 292)
+color = Color(0.8619529, 0.8457778, 0.8188138, 1)
+
+[node name="ChimneySmoke2" parent="." unique_id=162375782 instance=ExtResource("6_l6q7y")]
+position = Vector2(443, 105)
+amount = 20
+color = Color(0.9019608, 0.78039217, 0.87058824, 1)
+
+[node name="ChimneySmoke3" parent="." unique_id=346177197 instance=ExtResource("6_l6q7y")]
+position = Vector2(1326, 540)
+lifetime = 6.93
+scale_amount_min = 0.5
+scale_amount_max = 0.5
+
+[node name="ChimneySmoke4" parent="." unique_id=505683178 instance=ExtResource("6_l6q7y")]
+position = Vector2(822, 772)
+lifetime = 2.0999999999999996
+scale_amount_min = 0.2
+
+[node name="ChimneySmoke5" parent="." unique_id=1816079557 instance=ExtResource("6_l6q7y")]
+position = Vector2(250, 749)
+scale_amount_min = 0.4
+color = Color(0.837341, 0.9390441, 0.64496785, 1)
 
 [node name="MapFrame" type="Sprite2D" parent="." unique_id=226132129]
 position = Vector2(963.99994, 539.99994)
 scale = Vector2(0.7999999, 0.60267854)
 texture = ExtResource("14_x8oq8")
+
+[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=202458391]
+stream = ExtResource("26_6fqo4")
+volume_db = -2.02
+autoplay = true
+parameters/looping = true
