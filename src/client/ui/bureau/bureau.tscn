@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dujh6l48out6h"]
 
 [ext_resource type="Texture2D" uid="uid://bdj7vx5847rf3" path="res://assets/visuals/bureau/background/bureau.jpg" id="1_h2cgy"]
+[ext_resource type="AudioStream" uid="uid://c5quj014nekt8" path="res://assets/audio/bureau/bureau-ambience.mp3" id="2_e1qi4"]
 
 [node name="Bureau" type="Control" unique_id=275226218]
 layout_mode = 3
@@ -14,3 +15,9 @@ grow_vertical = 2
 position = Vector2(959.99994, 540.00006)
 scale = Vector2(0.8000001, 0.60267866)
 texture = ExtResource("1_h2cgy")
+
+[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=49108955]
+stream = ExtResource("2_e1qi4")
+volume_db = -12.0
+autoplay = true
+parameters/looping = true

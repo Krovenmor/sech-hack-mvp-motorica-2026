@@ -30,9 +30,9 @@ const ZOOM := 1.8
 const FLY_S := 0.6
 ## Где на экране здание, пока открыто меню, — доля ширины от его края; меню — с другой стороны.
 const BUILDING_SCREEN_X := 0.27
-## Где ждёт Варежка: пока ничего не выбрано и у значка Бюро.
+## Где ждёт Варежка: пока ничего не выбрано и на значке Бюро (он справа внизу: слева — метро).
 const MITTEN_HOME := Vector2(760, 900)
-const MITTEN_BADGE := Vector2(220, 925)
+const MITTEN_BADGE := Vector2(VIEW.x - 220, 860)
 const SOUND_GAME := "city_map"
 ## Громкость звуков карты, дБ (0 — как в файле, −6 — вдвое тише): фон, выбор места, подлёт камеры
 ## к зданию по «Сжать». Касается и записанных файлов, и синтезированных заглушек.
@@ -412,7 +412,12 @@ func _build_badge(layer: CanvasLayer) -> void:
 	_badge_style.set_content_margin_all(14)
 	_badge_style.set_border_width_all(5)
 	_badge.add_theme_stylebox_override("panel", _badge_style)
-	_badge.position = Vector2(32, VIEW.y - 150)
+	_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_badge.offset_right = -32.0
+	# Над подсказкой внизу: она по центру и широкая, у правого края они бы наложились.
+	_badge.offset_bottom = -106.0
 	layer.add_child(_badge)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
