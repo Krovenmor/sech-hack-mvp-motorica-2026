@@ -1,10 +1,13 @@
 [gd_scene format=3 uid="uid://clsnc7mqkot3c"]
 
-[ext_resource type="Texture2D" uid="uid://d2ftusmj0jn2x" path="res://assets/visuals/city_map/background/city_map_empty_1_p.png" id="1_e1es1"]
-[ext_resource type="Texture2D" uid="uid://fqby6tq1cmq1" path="res://assets/visuals/city_map/background/city_map_empty_2_p.png" id="2_l6q7y"]
+[ext_resource type="Texture2D" uid="uid://c2to248mc5vee" path="res://assets/visuals/city_map/background/river/river_0.png" id="2_jyamd"]
 [ext_resource type="Texture2D" uid="uid://nw17puvslkyy" path="res://assets/visuals/city_map/background/city_map_cat_hugging_house.png" id="3_e1es1"]
+[ext_resource type="Texture2D" uid="uid://c4pk4r33solex" path="res://assets/visuals/city_map/background/city_map_empty_1.png" id="3_ksg21"]
+[ext_resource type="Texture2D" uid="uid://b6xrxsvbvsdf3" path="res://assets/visuals/city_map/background/river/river_1.png" id="3_meb7o"]
 [ext_resource type="Texture2D" uid="uid://bp1s53mtpmn5h" path="res://assets/visuals/city_map/background/city_map_metro.png" id="4_26vjn"]
+[ext_resource type="Texture2D" uid="uid://cy8rdmr8x07h5" path="res://assets/visuals/city_map/background/river/river_2.png" id="4_qd3xq"]
 [ext_resource type="Texture2D" uid="uid://cwcr6y1m0q0xq" path="res://assets/visuals/city_map/background/city_map_town_hall.png" id="5_e1es1"]
+[ext_resource type="Texture2D" uid="uid://bu415du5vccvm" path="res://assets/visuals/city_map/background/river/river_3.png" id="5_ujuxf"]
 [ext_resource type="PackedScene" path="res://ui/street/chimney_smoke.tscn" id="6_l6q7y"]
 [ext_resource type="PackedScene" path="res://ui/street/ambient/pigeons.tscn" id="7_vpt5j"]
 [ext_resource type="PackedScene" path="res://ui/street/ambient/leaf_drift.tscn" id="8_1m3mv"]
@@ -20,26 +23,33 @@
 [ext_resource type="Texture2D" uid="uid://cv8a7q5q5e7su" path="res://assets/visuals/city_map/background/city_map_frame.png" id="14_x8oq8"]
 [ext_resource type="Texture2D" uid="uid://dm52g48gw86lr" path="res://assets/visuals/city_map/background/car_1.png" id="15_donhn"]
 [ext_resource type="Texture2D" uid="uid://bb4v4kf6vleij" path="res://assets/visuals/city_map/background/houses_2.png" id="16_k1rws"]
-[ext_resource type="Texture2D" uid="uid://cfu58wnydpomc" path="res://assets/visuals/city_map/background/houses_3.png" id="17_hxmn1"]
+[ext_resource type="Texture2D" uid="uid://vt8eacvwmwel" path="res://assets/visuals/city_map/background/houses_3.png" id="17_hxmn1"]
 [ext_resource type="Texture2D" uid="uid://ddkr37upry1u5" path="res://assets/visuals/city_map/background/houses_5.png" id="17_mkekw"]
 [ext_resource type="Texture2D" uid="uid://bnxh215x0f2nc" path="res://assets/visuals/city_map/background/houses_4.png" id="18_xhkkq"]
 [ext_resource type="Texture2D" uid="uid://bolg0cm1bnd1l" path="res://assets/visuals/city_map/background/houses_6.png" id="19_06em8"]
 [ext_resource type="Texture2D" uid="uid://bpns4hrylgt46" path="res://assets/visuals/city_map/background/houses_7.png" id="20_twb6r"]
 [ext_resource type="AudioStream" uid="uid://d1253aie06mxd" path="res://assets/audio/city_map/background/street-ambience.mp3" id="26_6fqo4"]
 [ext_resource type="PackedScene" uid="uid://je403kk28jeg" path="res://ui/street/ambient/mayor.tscn" id="27_yugem"]
+[ext_resource type="AudioStream" uid="uid://1wi65hu7koj" path="res://assets/audio/city_map/background/river-sound.ogg" id="31_meb7o"]
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_f6spj"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_e1es1")
+"texture": ExtResource("2_jyamd")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_l6q7y")
+"texture": ExtResource("3_meb7o")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_qd3xq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_ujuxf")
 }],
 "loop": 1,
-"name": &"cy_background_map",
-"speed": 3.0
+"name": &"default",
+"speed": 4.0
 }]
 
 [sub_resource type="Curve2D" id="Curve2D_ibbto"]
@@ -65,6 +75,12 @@ _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 589, -25, 0, 0, 0, 0, 479, 42, 0, 0, 0, 0, 545, 84, 0, 0, 0, 0, 605, 127, 0, 0, 0, 0, 717, 205, 0, 0, 0, 0, 738, 219, 0, 0, 0, 0, 769, 210, 0, 0, 0, 0, 831, 273, 0, 0, 0, 0, 895, 364, 0, 0, 0, 0, 965, 447, 0, 0, 0, 0, 1057, 529, 0, 0, 0, 0, 971, 611, 0, 0, 0, 0, 805, 708, 0, 0, 0, 0, 671, 790, 0, 0, 0, 0, 240, 516, 0, 0, 0, 0, 81, 615, 0, 0, 0, 0, -21, 677)
 }
 point_count = 17
+
+[sub_resource type="Curve2D" id="Curve2D_meb7o"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 792, -16, 0, 0, 0, 0, 890, 42, 0, 0, 0, 0, 940, 71, 0, 0, 0, 0, 978, 90, 0, 0, 0, 0, 1037, 59, 0, 0, 0, 0, 1095, 23, 0, 0, 0, 0, 1171, -35)
+}
+point_count = 7
 
 [sub_resource type="Curve2D" id="Curve2D_hxmn1"]
 _data = {
@@ -107,14 +123,18 @@ offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="AnimatedEmptyMap" type="AnimatedSprite2D" parent="." unique_id=2033752077]
+[node name="EmptyMap" type="Sprite2D" parent="." unique_id=216955568]
 modulate = Color(0.8646751, 0.86467516, 0.8646751, 1)
 position = Vector2(963.99994, 539.99994)
 scale = Vector2(0.7999999, 0.60267854)
-sprite_frames = SubResource("SpriteFrames_fdtnf")
-animation = &"cy_background_map"
-autoplay = "cy_background_map"
-frame_progress = 0.18610547
+texture = ExtResource("3_ksg21")
+
+[node name="AnimatedRiver" type="AnimatedSprite2D" parent="EmptyMap" unique_id=1043711321]
+position = Vector2(666.2502, 438.04462)
+sprite_frames = SubResource("SpriteFrames_f6spj")
+autoplay = "default"
+frame = 1
+frame_progress = 0.26557583
 
 [node name="CatHuggingLevel" type="Sprite2D" parent="." unique_id=1402962836]
 position = Vector2(436, 261.5)
@@ -410,6 +430,61 @@ metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
 rotation = 3.6302848
 texture = ExtResource("14_donhn")
 
+[node name="WalkingPath_5" type="Path2D" parent="." unique_id=1581608652]
+curve = SubResource("Curve2D_meb7o")
+
+[node name="PathWalker" type="PathFollow2D" parent="WalkingPath_5" unique_id=1090592968]
+position = Vector2(792, -16)
+rotation = 0.53439546
+script = ExtResource("10_8udrj")
+speed = 65.0
+bob_height = 4.0
+bob_rate = 5.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_5/PathWalker" unique_id=1085916693]
+rotation = -0.51836276
+texture = ExtResource("11_15wbf")
+
+[node name="PathWalker2" type="PathFollow2D" parent="WalkingPath_5" unique_id=1067369599]
+position = Vector2(792, -16)
+rotation = 0.53439546
+script = ExtResource("10_8udrj")
+speed = 65.0
+bob_height = 4.0
+bob_rate = 5.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_5/PathWalker2" unique_id=1732150473]
+rotation = -0.51836276
+texture = ExtResource("12_15wbf")
+
+[node name="PathWalker3" type="PathFollow2D" parent="WalkingPath_5" unique_id=39209520]
+position = Vector2(792, -16)
+rotation = 0.53439546
+script = ExtResource("10_8udrj")
+speed = 65.0
+bob_height = 4.0
+bob_rate = 5.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_5/PathWalker3" unique_id=1852344394]
+rotation = -0.51836276
+texture = ExtResource("12_xje5y")
+
+[node name="PathWalker4" type="PathFollow2D" parent="WalkingPath_5" unique_id=1530326015]
+position = Vector2(792, -16)
+rotation = 0.53439546
+script = ExtResource("10_8udrj")
+speed = 65.0
+bob_height = 4.0
+bob_rate = 5.0
+metadata/_custom_type_script = "uid://coyj2x5yf3p0x"
+
+[node name="Sprite2D" type="Sprite2D" parent="WalkingPath_5/PathWalker4" unique_id=665707924]
+rotation = -0.51836276
+texture = ExtResource("14_donhn")
+
 [node name="CarPath_1" type="Path2D" parent="." unique_id=1258704202]
 curve = SubResource("Curve2D_hxmn1")
 
@@ -622,8 +697,14 @@ position = Vector2(963.99994, 539.99994)
 scale = Vector2(0.7999999, 0.60267854)
 texture = ExtResource("14_x8oq8")
 
-[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=202458391]
+[node name="CityAmbience" type="AudioStreamPlayer" parent="." unique_id=202458391]
 stream = ExtResource("26_6fqo4")
 volume_db = -2.02
+autoplay = true
+parameters/looping = true
+
+[node name="RiverAmbience" type="AudioStreamPlayer" parent="." unique_id=1275768839]
+stream = ExtResource("31_meb7o")
+volume_db = -20.195
 autoplay = true
 parameters/looping = true
