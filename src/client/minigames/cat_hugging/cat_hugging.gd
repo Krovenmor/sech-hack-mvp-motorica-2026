@@ -1,10 +1,45 @@
 extends MiniGameBase
-## «Котообнимашки» (ГДД 6.2). Кот просит обнять («мяу, мяу, МЯУ!») — сжать на третьем «мяу»
-## и держать, пока он не мурлыкнет «Мрр!», тогда отпустить. Зевающего кота не трогаем.
-## Тренирует удержание и своевременное расслабление.
-## Кот — покадровая анимация из assets/visuals/cat_hugging/cat/, если она есть, иначе заглушка.
-## Облачка, шкала сердечек, кисть и надписи рисуются поверх (_overlay).
+## «Котообнимашки» (ГДД 6.2). Кот грустно зовёт «мяу, мяу, МЯУ!» — сжать на третьем «мяу»
+## и держать, пока он не мяукнет весело, — отпустить на третьем весёлом «мяу». Зевающего кота
+## не трогаем. Тренирует удержание и своевременное расслабление.
+## В Ритме подсказки стоят на долях фоновой музыки (чарт «по музыке», сетка — из описания трека).
+## Арт — сцена уровня cat_hugging_lvl.tscn (её правит художник): задник, кот «Cat» (анимации —
+## cat.tscn) и сердечки шкалы мурчания «Hearts». Без ассетов — заглушка из Sketch.
+## Поверх рисуются кисть, надписи и оценки (_overlay).
 
+const GAME := "cat_hugging"
+const LEVEL_SCENE := "res://minigames/cat_hugging/cat_hugging_lvl.tscn"
+## Анимации кота (cat.tscn): tr_* играются один раз, cy_* — по кругу, pp_* — туда-обратно.
+const A_IN := &"tr_going_in"  # выходит и садится; задом наперёд — уходит в конце
+const A_IDLE := &"cy_idle"
+const A_ASK := &"cy_hug_request"  # грустное «мяу»: рот открывается на каждый слог
+const A_WAIT := &"pp_waiting_for_hugs"
+const A_TO_HUG := &"tr_to_hugs"  # прыгает в объятия, дальше крупный план
+const A_HUG := &"cy_hearts_bar"
+const A_EAR := &"tr_ear_tickle"  # весёлое «мяу»: дёргает ухом на каждый слог
+const A_FROM_HUG := &"tr_from_hugs"
+const A_ANNOYED := &"tr_overhugging_reaction"
+const A_OVERHUG := &"cy_overhugging"
+const A_OUT := &"tr_going_out"  # передержали — взъерошился и убежал
+const A_CRY_START := &"tr_idle_cry"
+const A_CRY := &"pp_crying"
+const A_YAWN := &"pp_yawn"  # ловушка: один зевок туда-обратно
+const A_STARTLED := &"tr_yawn_interupts"
+## С этого кадра tr_to_hugs — уже крупный план: взмах уха может его прервать, прыжок — нет.
+const TO_HUG_CLOSE_FRAME := 4
+## Слогов в призывах: три через равные промежутки, последний — на timing фразы.
+const SYLLABLES := 3
+## Доля взмаха уха до кадра с прижатым ухом (2 из 6): он приходится на слог.
+const EAR_PEAK := 1.0 / 3.0
+## Ожидание: столько кот плачет после неудачной попытки, потом просит снова.
+const CRY_S := 1.5
+## Ожидание: кот снова зовёт через столько после решения позвать (звук успевает запуститься).
+const REASK_DELAY_S := 0.1
+## Ритм: запас, чтобы убежавший кот успел сесть до призыва следующей подсказки.
+const RUN_MARGIN_S := 0.2
+const POPUP_AT := Vector2(960, 170)
+
+# Заглушка без арта
 const ROOM := Color("f1faee")
 const RUG := Color("e9c46a")
 const FUR := Color("f4a261")
@@ -14,64 +49,13 @@ const HEART := Color("e63946")
 const CAT := Vector2(960, 640)
 const HEAD := CAT + Vector2(0, -250)
 const HEARTS := 5
-## Сколько держится временное настроение после провала или неудачной попытки.
-const MOOD_S := 0.8
 const BURST_S := 0.9
 const EAR_TWITCH_S := 0.4
 
-const GAME := "cat_hugging"
-const CAT_FRAMES := "cat/cat_sprite_frames.tres"
-const BACKGROUND := "background/cat_hugging_background.jpg"
-const SPRITE_POS := Vector2(960, 720)
-const SPRITE_SCALE := 1.25
-## Настроение кота → [вход tr_*, цикл cy_*, выход tr_* (необязательно)].
-## Переходы играются один раз: выход из прошлого состояния → вход в новое → цикл.
-## Пустой или ещё не нарисованный цикл — кот остаётся на последнем кадре перехода.
-## Настроения без своей анимации: основное — init_pos, короткая вспышка — без смены.
-const SPRITE_STATES := {
-	&"idle": [&"", &"init_pos"],
-	&"ask": [&"tr_to_hugging", &"cy_please_hug_me"],
-	&"hugged": [&"tr_hugging_to_hearts", &"cy_hugging_hearts"],
-	# Сигнал «отпусти» — кот спокойно открывает глаза; недоволен, только если
-	# отпускание запаздывает (impatient) или уже передержали (angry).
-	&"release": [&"", &"init_pos"],
-	&"impatient": [&"", &"cy_please_stop_hug"],
-	&"angry": [&"", &"cy_please_stop_hug"],
-	&"happy": [&"", &"cy_hugging_hearts"],
-	&"sad": [&"tr_to_cry", &"cy_crying", &"tr_crying_to_normal"],
-	# Ловушка: кот зевает один раз (1,4 с — почти вся ловушка) и дремлет на последнем кадре.
-	&"yawn": [&"tr_yawn", &""],
-	&"calm": [&"", &""],
-	# Тронули зевающего или не тот жест — удивление и подозрительный взгляд, один раз.
-	&"shock": [&"tr_cat_surprised", &""],
-}
-## Ускорение переходов, когда некогда: короткая вспышка или кот уже снова просит обнять.
-const HURRY := 2.0
-## Плач после неудачной попытки — дольше обычной вспышки, чтобы успел показаться цикл.
-const CRY_FLASH_S := 1.2
-## Реакция на итог доигрывает чуть раньше следующего призыва, чтобы не обрезался последний кадр.
-const REACT_MARGIN_S := 0.15
-
-## Побег после передержки: шипит (tr_to_run), убегает за правый край, выбегает слева,
-## тормозит в центре (tr_from_run) и встаёт. Скорость бега — px/с при обычном темпе.
-enum Run { NONE, START, OUT, IN, STOP }
-const RUN_SPEED := 2400.0
-const RUN_OUT_X := 1920.0 + 420.0
-const RUN_IN_X := -420.0
-## Побег ускоряется, чтобы кот вернулся к моменту следующего ответа (в Ритме он
-## прибегает, пока звучит призыв), но не больше чем во столько раз. Не успевает и так —
-## подсказка отменяется, и кот бежит к следующей.
-const RUN_MAX_HURRY := 3.0
-## Запас до следующего ответа, чтобы кот успел встать.
-const RUN_MARGIN_S := 0.2
-
 ## Подсказка, к которой сейчас относится кот.
 var _current := -1
+## Настроение заглушки.
 var _mood: StringName = &"idle"
-var _bubble := ""
-var _flash_mood: StringName = &""
-var _flash_bubble := ""
-var _flash_until := 0.0
 var _ear_twitch_at := -100.0
 var _burst_at := -100.0
 var _hint := false
@@ -79,62 +63,57 @@ var _levels := PackedFloat32Array([0.0, 0.0])
 var _popups := Popups.new()
 var _sounds := SoundBank.new()
 var _font: Font
-## Анимированный кот; null — анимаций нет, рисуется заглушка.
-var _sprite: AnimatedSprite2D
-var _sprite_mood: StringName = &""
-## Что проиграть дальше: [[анимация, скорость], …], последней — цикл.
-var _queue: Array = []
-var _run := Run.NONE
-var _run_speed := 1.0
-## Слой поверх кота: облачка, сердечки, кисть, надписи.
+## Слой поверх кота: кисть, надписи, оценки.
 var _overlay: Node2D
-var _background: Texture2D
-## Анимация → {offset, scale}: приводит лист к масштабу init_pos и ставит «на пол».
-var _fit := {}
-var _anim_scale := 1.0
-## К этому моменту реакция на итог подсказки должна доиграть — переход ускоряется.
-var _react_until := INF
+var _has_level := false
+## Кот из сцены уровня; null — арта нет, рисуется заглушка.
+var _cat: AnimatedSprite2D
+## Сердечки шкалы мурчания из сцены уровня — показываются по одному, пока держат.
+var _hearts: Node2D
+## Что играть дальше, когда кончится текущая анимация: имена анимаций и действия (Callable).
+var _queue: Array = []
+## Номер сценки кота: с каждой новой растёт, и отложенные шаги прошлой (слоги призыва)
+## уже не срабатывают.
+var _act := 0
+## Кот убежал после передержки и ещё не вернулся.
+var _away := false
+## Кот возмущается: его держат после весёлого «мяу» дольше окна «Отлично».
+var _impatient := false
 
 
 func _minigame_ready() -> void:
 	_font = ThemeDB.fallback_font
-	var background_path := Assets.visual(GAME, BACKGROUND)
-	if ResourceLoader.exists(background_path):
-		_background = load(background_path)
-	var frames_path := Assets.visual(GAME, CAT_FRAMES)
-	if ResourceLoader.exists(frames_path):
-		_sprite = AnimatedSprite2D.new()
-		_sprite.sprite_frames = load(frames_path)
-		_sprite.position = SPRITE_POS
-		_sprite.scale = Vector2.ONE * SPRITE_SCALE
-		_fit = SpriteBaseline.fit(_sprite.sprite_frames, &"init_pos")
-		_sprite.animation_changed.connect(_on_sprite_animation_changed)
-		_sprite.animation_finished.connect(_on_sprite_finished)
-		add_child(_sprite)
-		_sync_sprite(&"idle")
+	var packed: PackedScene = load(LEVEL_SCENE) if Assets.exists_visual(GAME) and ResourceLoader.exists(LEVEL_SCENE) else null
+	if packed != null:
+		var level := packed.instantiate()
+		add_child(level)
+		_has_level = true
+		_cat = level.get_node_or_null("Cat") as AnimatedSprite2D
+		_hearts = level.get_node_or_null("Hearts") as Node2D
+		if _cat == null:
+			Log.error("run", "%s: нет кота — узла Cat (AnimatedSprite2D)" % LEVEL_SCENE)
+	if _cat != null:
+		_cat.animation_finished.connect(_next_step)
+		_cat.animation_looped.connect(_on_cat_looped)
+		intro_s = _anim_length(A_IN)
+	if _hearts != null:
+		_hearts.hide()
 	_overlay = Node2D.new()
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
-	# «мяу, мяу, МЯУ!» — сжать на третьем «мяу»: его момент — timing в meow.json.
-	_sounds.add_call(&"call_hug", Assets.audio(GAME, "cues", "meow"), Tones.call_syllable(Emg.A))
+	# Грустное «мяу, мяу, МЯУ!» — сжать на третьем; весёлое — отпустить на третьем. Момент
+	# жеста — timing в <звук>.json рядом с файлом.
+	_sounds.add_call(&"call_hug", Assets.audio(GAME, "cues", "sad-meow"), Tones.call_syllable(Emg.A))
 	_sounds.add_call(&"call_yawn", Assets.audio(GAME, "cues", "yawn"), Tones.call_syllable(-1))
+	_sounds.add_call(&"release", Assets.audio(GAME, "cues", "happy-meow"), Tones.blip(880.0, 0.22, 1.5, 0.5))
 	call_lead_s = _sounds.call_lead()
-	_sounds.add(&"release", Assets.audio(GAME, "cues", "release"), Tones.blip(880.0, 0.22, 1.5, 0.5))
 	_sounds.add(&"happy", Assets.audio(GAME, "sfx", "happy"), Tones.blip(660.0, 0.3, 1.3, 0.4))
 	_sounds.add(&"miss", Assets.audio(GAME, "sfx", "miss"), Tones.blip(220.0, 0.25, 0.6))
 
 
-func _minigame_process(delta: float) -> void:
+func _minigame_process(_delta: float) -> void:
 	_popups.prune()
-	_update_impatience()
-	if _sprite != null:
-		_update_run(delta)
-		if _run == Run.NONE:
-			_sync_sprite(_current_mood())
-		# Кот чуть сплющивается в такт силе объятия — анимация следует за мышцей.
-		var hugging := _run == Run.NONE and _mood in [&"hugged", &"release", &"impatient"]
-		var hug := _levels[Emg.A] if hugging else 0.0
-		_sprite.scale = SPRITE_SCALE * _anim_scale * Vector2(1.0 + 0.06 * hug, 1.0 - 0.05 * hug)
+	_update_hold()
 	queue_redraw()
 	_overlay.queue_redraw()
 
@@ -142,103 +121,117 @@ func _minigame_process(delta: float) -> void:
 # --- Хуки ---
 
 func _on_run_started() -> void:
-	_stop_run()
 	_current = -1
 	_mood = &"idle"
-	_bubble = ""
-	_flash_until = 0.0
 	_hint = false
+	_away = false
+	_impatient = false
 	_popups.clear()
+	if _cat != null:
+		_cat.show()
+		_act_out(A_IN, [A_IDLE])
 
 
 func _on_cue_announced(index: int, cue: Cue) -> void:
 	_current = index
-	_react_until = INF
 	_hint = false
-	_mood = &"idle"
-	_bubble = ""
+	_impatient = false
 	var trap := cue.gesture == Cue.Gesture.NONE
-	schedule(call_start(index), _ask.bind(index, trap))
-	schedule_call(index, _sounds.call_phrase(&"call_yawn" if trap else &"call_hug"))
+	var phrase := _sounds.call_phrase(&"call_yawn" if trap else &"call_hug")
+	schedule_call(index, phrase)
+	# Кот просит вместе с фразой: рот — на её слоги. Жест во фразе — в Ритме в момент ответа,
+	# в Ожидании фраза звучит с открытия подсказки.
+	var moment := response_moment(index) + (phrase.lead() if tempo_mode == Tempo.Mode.WAIT else 0.0)
+	var first := _syllables(phrase, moment)[0] if phrase.is_recorded() else call_start(index)
+	schedule(first, _ask.bind(index, trap, phrase, moment))
 
 
-## Кот просит обнять (или зевает) — с этого момента жест уместен.
-func _ask(index: int, trap: bool) -> void:
-	if index != _current or _mood != &"idle":
+## Кот просит обнять (или зевает) — с этого момента жест уместен. moment — жест во фразе.
+func _ask(index: int, trap: bool, phrase: CallPhrase, moment: float) -> void:
+	if index != _current or _away:
 		return
 	_mood = &"yawn" if trap else &"ask"
-	_bubble = "Ааа-ууу…" if trap else "Мяу?"
+	if _cat == null:
+		return
+	if trap:
+		_act_out(A_YAWN, [A_IDLE])
+	else:
+		_meow(phrase, moment)
 
 
 func _on_cue_event(index: int, _cue: Cue, event_name: StringName, data: Dictionary) -> void:
 	match event_name:
 		&"hold_started":
-			_stop_run()  # обняли, пока бегал, — кот сразу рядом
 			# Обняли до конца призыва (в Ожидании) — кот больше не зовёт: лишнее «мяу» посреди
 			# объятия легко принять за сигнал отпустить.
 			stop_call(index)
+			cancel_signal(&"ask")
 			_mood = &"hugged"
-			_bubble = ""
-			_flash_until = 0.0  # обняли посреди плача — кот сразу утешается
+			_impatient = false
+			var release := _sounds.call_phrase(&"release")
+			var release_at := float(data.release_at)
+			schedule_signal(&"release", release, release_at)
+			if _cat != null:
+				_away = false  # обняли, пока бегал (Ожидание), — кот сразу в объятиях
+				_cat.show()
+				_act_out(A_TO_HUG, [A_HUG], 1.0, 1)
+				_flick_ears(release, release_at)
 		&"release_now":
 			_mood = &"release"
-			_bubble = "Мрр!"
 			_ear_twitch_at = now()
-			play_sound(_sounds.get_stream(&"release"))
-		&"dip":
-			_flash(&"squint", "Хм?")
 		&"attempt_failed":
+			cancel_signal(&"release")
+			_impatient = false
+			_popups.add("Ещё раз: " + CueResult.error_label(data.error), Sketch.GRADE_COLORS[1], POPUP_AT)
 			match data.error:
 				&"early_release":
-					_flash(&"sad", "Уже всё?", CRY_FLASH_S)
+					_mood = &"sad"
+					_cry_then_ask(index, true)
 				&"over_hold":
-					_flash(&"angry", "Ш-ш-ш!")
+					_mood = &"angry"
 					_run_away(index)
 				_:
-					_flash(&"shock", "?!")
-			_popups.add("Ещё раз: " + CueResult.error_label(data.error), Sketch.GRADE_COLORS[1], HEAD + Vector2(0, -260))
-			_mood = &"ask"
-			_bubble = "Мяу?"
+					_mood = &"sad"
+					_cry_then_ask(index, false)
 		&"hint":
 			_hint = true
+			_reask(index)
 		&"held_before_prompt":
-			_popups.add("Отпусти и обними снова", Sketch.GRADE_COLORS[1], HEAD + Vector2(0, -260))
+			_popups.add("Отпусти и обними снова", Sketch.GRADE_COLORS[1], POPUP_AT)
 
 
 func _on_cue_resolved(index: int, cue: Cue, result: CueResult) -> void:
 	_hint = false
-	_react_until = now() + _time_until_next_call(index) - REACT_MARGIN_S
-	_popups.add(Sketch.result_text(result), Sketch.GRADE_COLORS[result.grade], HEAD + Vector2(0, -260))
+	_popups.add(Sketch.result_text(result), Sketch.GRADE_COLORS[result.grade], POPUP_AT)
 	if result.is_hit():
 		if cue.gesture == Cue.Gesture.HOLD:
 			_mood = &"happy"
-			_bubble = "Мурр ♥"
 			_burst_at = now()
 			play_sound(_sounds.get_stream(&"happy"), AudioBuses.SFX)
+			_act_out(A_FROM_HUG, [A_IDLE])
 		else:
-			# Зевающего кота не тронули — он спокойно дремлет дальше.
+			# Зевающего кота не тронули — он дозевает и сядет.
 			_mood = &"calm"
-			_bubble = "Хр-р…"
 		return
 	play_sound(_sounds.get_stream(&"miss"), AudioBuses.SFX)
 	match result.error:
 		&"trap":
 			_mood = &"shock"
-			_bubble = "Мяу?!"
+			_act_out(A_STARTLED, [A_IDLE])
 		&"over_hold":
 			_mood = &"angry"
-			_bubble = "Ш-ш-ш!"
 			_run_away(index)
 		&"early_release":
+			cancel_signal(&"release")
 			_mood = &"sad"
-			_bubble = "Мяу…"
+			_act_out(A_FROM_HUG, [A_CRY_START, A_CRY])
 		_:
 			_mood = &"sad"
-			_bubble = "Ну и ладно"
+			_act_out(A_CRY_START, [A_CRY])
 
 
 func _on_cue_skipped(_index: int, _cue: Cue) -> void:
-	_popups.add("Кот ещё бегает — пропускаем", TEXT, HEAD + Vector2(0, -260))
+	_popups.add("Кот ещё бегает — пропускаем", TEXT, POPUP_AT)
 
 
 func _on_stray_onset(_ch: int, clean: bool, offset: float) -> void:
@@ -246,7 +239,7 @@ func _on_stray_onset(_ch: int, clean: bool, offset: float) -> void:
 		return
 	var text := "Рано — дождись «мяу»" if cue_is_coming() else "лишний жест"
 	if not is_nan(offset):
-		text = CueResult.offset_label(offset) + " — сжимай вместе с третьим «мяу»"
+		text = CueResult.offset_label(offset) + " — сжимай на третье «мяу»"
 	_popups.add(text, TEXT, Vector2(960, 860))
 
 
@@ -258,197 +251,194 @@ func _on_levels(levels: PackedFloat32Array) -> void:
 	_levels = levels
 
 
+## Прохождение окончено — кот доигрывает реакцию и уходит со сцены, итог — после.
+func _start_outro() -> bool:
+	if _cat == null or not _cat.visible:
+		return false
+	if _cat.animation == A_OUT and _cat.is_playing():
+		_queue = [_off_stage]  # убегает — пусть добежит и не возвращается
+	elif _cat.is_playing() and _plays_once(_cat.animation):
+		_queue = [_leave]
+	else:
+		_leave()
+	return true
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_R and autostart:
 		start_run(tempo_mode)
 
 
-func _flash(mood: StringName, bubble: String, duration: float = MOOD_S) -> void:
-	_flash_mood = mood
-	_flash_bubble = bubble
-	_flash_until = Time.get_ticks_msec() / 1000.0 + duration
+# --- Сценки кота ---
+
+## Грустное «мяу»: рот открывается на каждый слог фразы (жест в ней — в moment), после неё
+## кот ждёт с раскрытыми лапами.
+func _meow(phrase: CallPhrase, moment: float) -> void:
+	var syllables := _syllables(phrase, moment)
+	_act_out(A_ASK, [], _speed_for(A_ASK, syllables))
+	var step := syllables[1] - syllables[0] if syllables.size() > 1 else _anim_length(A_ASK)
+	schedule(syllables[syllables.size() - 1] + step, _in_act.bind(_act, _act_out.bind(A_WAIT)))
 
 
-# --- Отрисовка ---
-
-func _draw() -> void:
-	var view := get_viewport_rect().size
-	if _background != null:
-		# Фон заполняет экран целиком (cover), лишнее по краям обрезается.
-		var size := _background.get_size()
-		var cover := maxf(view.x / size.x, view.y / size.y)
-		draw_texture_rect(_background, Rect2((view - size * cover) / 2.0, size * cover), false)
-	else:
-		draw_rect(Rect2(Vector2.ZERO, view), ROOM)
-		draw_rect(Rect2(260, 820, view.x - 520, 160), RUG)
-	if _sprite == null:
-		_draw_cat(_current_mood(), now())
+## Весёлое «мяу»: на каждый его слог кот дёргает ухом — прижатое ухо приходится на слог.
+## Пока кот ещё в прыжке в объятия, взмах пропускается.
+func _flick_ears(phrase: CallPhrase, moment: float) -> void:
+	var syllables := _syllables(phrase, moment)
+	var speed := _speed_for(A_EAR, syllables)
+	var lead := _anim_length(A_EAR) / speed * EAR_PEAK
+	for at in syllables:
+		schedule(at - lead, _flick_ear.bind(_act, speed))
 
 
-func _draw_overlay() -> void:
-	var view := get_viewport_rect().size
-	var t := now()
-	if _sprite == null:
-		_draw_burst(_overlay, t)  # у анимации свои сердечки
-	_draw_hearts(_overlay, t)
-	var bubble := _flash_bubble if _is_flashing() else _bubble
-	# Облачко следует за котом; пока он убегает, молчит.
-	var shift := Vector2(_sprite.position.x - SPRITE_POS.x, 0) if _sprite != null else Vector2.ZERO
-	if bubble != "" and _run != Run.OUT:
-		Sketch.bubble(_overlay, _font, HEAD + shift + Vector2(230, -80), bubble)
-	Sketch.hand(_overlay, Vector2(960, 1000), _levels[Emg.A], _levels[Emg.B], Sketch.SKIN, 0.8)
-	_draw_hud(_overlay, view)
-	_popups.draw(_overlay, _font)  # поверх подложек интерфейса
-
-
-## Кот мурлыкнул «Мрр!», а его всё ещё держат дольше окна «Отлично» — начинает возмущаться.
-func _update_impatience() -> void:
-	if _mood != &"release" or sequencer == null or _current < 0:
+func _flick_ear(act: int, speed: float) -> void:
+	if act != _act or (_cat.animation == A_TO_HUG and _cat.frame < TO_HUG_CLOSE_FRAME):
 		return
-	var hold := sequencer.judge(_current) as HoldJudge
-	if hold != null and hold.is_holding() and now() > hold.late_after():
-		_mood = &"impatient"
-		_bubble = "Мяу!!"
+	_play_now(A_EAR, [A_HUG], speed)
 
 
-func _is_flashing() -> bool:
-	return Time.get_ticks_msec() / 1000.0 < _flash_until
-
-
-func _current_mood() -> StringName:
-	return _flash_mood if _is_flashing() else _mood
-
-
-## Переводит кота в анимацию настроения: выход из прошлого состояния (если есть),
-## вход tr_*, затем цикл cy_*. Объятие начинается сразу — анимация следует за мышцей.
-func _sync_sprite(mood: StringName) -> void:
-	if mood == _sprite_mood:
+## Ожидание: неудачная попытка — кот (выпрыгнув из объятий) плачет и снова просит.
+func _cry_then_ask(index: int, from_hug: bool) -> void:
+	if _cat == null:
 		return
-	var state: Array = SPRITE_STATES.get(mood, [])
-	if state.is_empty():
-		if mood != _mood:
-			return  # короткая вспышка без своей анимации — не дёргаем кота
-		state = SPRITE_STATES[&"idle"]
-	var previous: Array = SPRITE_STATES.get(_sprite_mood, [])
-	_sprite_mood = mood
-	var exit_first := previous.size() > 2 and mood != &"hugged"
-	# Спешим во вспышке и когда кот выходит из плача, а уже пора снова просить.
-	var speed := HURRY if _is_flashing() or (exit_first and mood == &"ask") else 1.0
-	if speed == 1.0 and state[0] != &"" and _react_until < INF:
-		speed = clampf(_anim_length(state[0]) / maxf(0.001, _react_until - now()), 1.0, HURRY)
-	_queue.clear()
-	if exit_first:
-		_queue.append([previous[2], speed])
-	if state[0] != &"":
-		_queue.append([state[0], speed])
-	_queue.append([state[1], 1.0])
-	_play_next()
+	var steps := [A_CRY_START, A_CRY]
+	var delay := _anim_length(A_CRY_START) + CRY_S
+	if from_hug:
+		steps.push_front(A_FROM_HUG)
+		delay += _anim_length(A_FROM_HUG)
+	_act_out(steps[0], steps.slice(1))
+	schedule(now() + delay, _in_act.bind(_act, _reask.bind(index)))
 
 
-func _on_sprite_finished() -> void:
-	match _run:
-		Run.START:
-			_run_out()
-		Run.STOP:
-			_stop_run()
-		_:
-			_play_next()
+## Ожидание: кот снова зовёт обниматься — грустное «мяу» ещё раз.
+func _reask(index: int) -> void:
+	if sequencer == null or index != _current or _away or _holding() != null \
+			or sequencer.is_cue_resolved(index) or chart.cues[index].gesture != Cue.Gesture.HOLD:
+		return
+	var phrase := _sounds.call_phrase(&"call_hug")
+	var moment := now() + REASK_DELAY_S + phrase.lead()
+	schedule_signal(&"ask", phrase, moment)
+	_mood = &"ask"
+	if _cat != null:
+		schedule(_syllables(phrase, moment)[0], _in_act.bind(_act, _meow.bind(phrase, moment)))
 
 
-## Кот убегает после передержки подсказки from. Скорость — чтобы успеть к ближайшей
-## следующей подсказке, до которой хватает ускорения RUN_MAX_HURRY; подсказки раньше
-## неё отменяются. Повторный вызов во время побега только пересчитывает скорость.
+## Передержали — кот взъерошился, убежал и вернулся. В Ритме подсказки, призыв которых
+## начнётся раньше, чем он сядет, отменяются: кот не ускоряется. В Ожидании, вернувшись,
+## снова просит.
 func _run_away(from: int) -> void:
-	if _sprite == null or not _sprite.sprite_frames.has_animation(&"cy_running"):
+	if _cat == null or _away:
 		return
-	var distance := (RUN_OUT_X - SPRITE_POS.x) + (SPRITE_POS.x - RUN_IN_X)
-	var natural := _anim_length(&"tr_to_run") + _anim_length(&"tr_from_run") + distance / RUN_SPEED
-	var hurry := 1.0
-	var next := from + 1
-	while next < chart.cues.size():
-		var needed := natural / maxf(0.001, _time_until_response(next, from))
-		if needed <= RUN_MAX_HURRY or tempo_mode == Tempo.Mode.WAIT:
-			# В Ожидании отменять бесполезно: следующая подсказка придёт в то же время.
-			hurry = clampf(needed, 1.0, RUN_MAX_HURRY)
-			break
-		Log.debug("cue", "кот не успеет к #%d даже ×%.0f (нужно ×%.1f) — отменяем" % [next, RUN_MAX_HURRY, needed])
-		skip_cue(next)
-		next += 1
-	if _run != Run.NONE:
-		_run_speed = maxf(_run_speed, hurry)
+	_away = true
+	var back_at := now() + _anim_length(A_OUT) + _anim_length(A_IN) + RUN_MARGIN_S
+	if tempo_mode == Tempo.Mode.RHYTHM:
+		for next in range(from + 1, chart.cues.size()):
+			if call_start(next) >= back_at:
+				break
+			Log.debug("cue", "#%d отменена: кот вернётся только к t=%.2f" % [next, back_at])
+			skip_cue(next)
+	_act_out(A_OUT, [A_IN, _came_back.bind(from), A_IDLE])
+
+
+func _came_back(from: int) -> void:
+	_away = false
+	if tempo_mode == Tempo.Mode.WAIT:
+		_reask(from)
+
+
+func _leave() -> void:
+	_act_out(A_IN, [_off_stage], 1.0, 0, true)
+
+
+func _off_stage() -> void:
+	_cat.hide()
+	finish_outro()
+
+
+## Новая сценка кота: first сразу, дальше по очереди then — анимации и действия (Callable).
+## Отложенные шаги прошлой сценки после этого не срабатывают (_in_act).
+func _act_out(first: StringName, then: Array = [], speed: float = 1.0, from_frame: int = 0, backwards: bool = false) -> void:
+	_act += 1
+	_play_now(first, then, speed, from_frame, backwards)
+
+
+## Сыграть first с начала (или с from_frame), не начиная новой сценки.
+func _play_now(first: StringName, then: Array = [], speed: float = 1.0, from_frame: int = 0, backwards: bool = false) -> void:
+	if _cat == null:
 		return
-	_run_speed = hurry
-	Log.debug("cue", "кот убегает после #%d, скорость ×%.2f" % [from, hurry])
-	_queue.clear()
-	_run = Run.START
-	if _sprite.sprite_frames.has_animation(&"tr_to_run"):
-		_sprite.play(&"tr_to_run", _run_speed)
+	_queue = then.duplicate()
+	if not _cat.sprite_frames.has_animation(first):
+		_next_step()
+		return
+	_cat.play(first, -speed if backwards else speed, backwards)
+	# Та же анимация не перезапускается сама — ставим кадр явно.
+	if backwards:
+		_cat.set_frame_and_progress(_cat.sprite_frames.get_frame_count(first) - 1, 1.0)
 	else:
-		_run_out()
+		_cat.set_frame_and_progress(from_frame, 0.0)
 
 
-func _run_out() -> void:
-	_run = Run.OUT
-	_sprite.play(&"cy_running", _run_speed)
+## Анимация кончилась — следующий шаг сценки. Действия выполняются сразу; на цикле
+## (cy_*, pp_*) сценка стоит, пока не начнётся следующая.
+func _next_step() -> void:
+	while not _queue.is_empty():
+		var step: Variant = _queue.pop_front()
+		if step is Callable:
+			var act := _act
+			(step as Callable).call()
+			if act != _act:
+				return  # действие начало новую сценку
+			continue
+		if _cat.sprite_frames.has_animation(step):
+			_cat.play(step)
+			_cat.set_frame_and_progress(0, 0.0)
+			return
 
 
-func _update_run(delta: float) -> void:
-	var step := RUN_SPEED * _run_speed * delta
-	match _run:
-		Run.OUT:
-			_sprite.position.x += step
-			if _sprite.position.x >= RUN_OUT_X:
-				_sprite.position.x = RUN_IN_X
-				_run = Run.IN
-				if _mood == &"angry":
-					_bubble = ""  # возвращается уже успокоившимся
-		Run.IN:
-			_sprite.position.x = minf(SPRITE_POS.x, _sprite.position.x + step)
-			if _sprite.position.x >= SPRITE_POS.x:
-				_run = Run.STOP
-				if _sprite.sprite_frames.has_animation(&"tr_from_run"):
-					_sprite.play(&"tr_from_run", _run_speed)
-				else:
-					_stop_run()
+## Зевок — один раз туда-обратно: вернулся к первому кадру — дальше по сценке.
+func _on_cat_looped() -> void:
+	if _cat.animation == A_YAWN and _cat.frame == 0:
+		_next_step()
 
 
-## Побег закончен или прерван: кот на месте, анимация — по текущему настроению.
-func _stop_run() -> void:
-	if _run == Run.NONE:
-		return
-	_run = Run.NONE
-	_sprite.position = SPRITE_POS
-	_sprite_mood = &""
-	if _mood == &"angry":
-		_mood = &"idle"
-		_bubble = ""
+## Отложенный шаг сценки act — если кот всё ещё в ней.
+func _in_act(act: int, action: Callable) -> void:
+	if act == _act:
+		action.call()
 
 
-## Сколько осталось до призыва следующей подсказки после итога подсказки from.
-func _time_until_next_call(from: int) -> float:
-	if from + 1 >= chart.cues.size():
-		return INF
-	if tempo_mode == Tempo.Mode.RHYTHM:
-		return call_start(from + 1) - now()
-	return timing.rest_s
+## Анимация, которая кончается сама: переход tr_* или зевок.
+func _plays_once(animation: StringName) -> bool:
+	return animation == A_YAWN or _cat.sprite_frames.get_animation_loop_mode(animation) == SpriteFrames.LOOP_NONE
 
 
-## Сколько осталось до момента ответа на подсказку index после подсказки from;
-## INF — спешить некуда.
-func _time_until_response(index: int, from: int) -> float:
-	if sequencer == null:
-		return INF
-	if tempo_mode == Tempo.Mode.RHYTHM:
-		return response_moment(index) - now() - RUN_MARGIN_S
-	# Ожидание: следующая откроется после отдыха и анонса; пока текущая открыта — не спешим.
-	if sequencer.is_cue_resolved(from):
-		return timing.rest_s + timing.announce_s - RUN_MARGIN_S
-	return INF
+## Моменты слогов фразы, жест в которой — в moment: SYLLABLES через равные промежутки,
+## последний — на moment. У фразы, записанной в темпе трека (по музыке), первый слог — на доле
+## начала призыва, за response_delay до жеста; иначе — в начале файла. У заглушки — один, в moment.
+func _syllables(phrase: CallPhrase, moment: float) -> PackedFloat32Array:
+	var times := PackedFloat32Array()
+	var span := phrase.timing if phrase.is_recorded() else 0.0
+	var on_grid := sequencer.response_delay() if sequencer != null else 0.0
+	if on_grid > 0.0:
+		span = minf(span, on_grid)
+	if span <= 0.0:
+		times.append(moment)
+		return times
+	for k in SYLLABLES:
+		times.append(moment - span * (SYLLABLES - 1 - k) / (SYLLABLES - 1))
+	return times
 
 
+## Скорость анимации, чтобы один её проход занял промежуток между слогами.
+func _speed_for(animation: StringName, syllables: PackedFloat32Array) -> float:
+	if syllables.size() < 2 or _anim_length(animation) <= 0.0:
+		return 1.0
+	return _anim_length(animation) / (syllables[1] - syllables[0])
+
+
+## Длина одного прохода анимации при обычной скорости, с.
 func _anim_length(animation: StringName) -> float:
-	var frames := _sprite.sprite_frames
+	var frames := _cat.sprite_frames
 	if not frames.has_animation(animation):
 		return 0.0
 	var total := 0.0
@@ -457,20 +447,52 @@ func _anim_length(animation: StringName) -> float:
 	return total / frames.get_animation_speed(animation)
 
 
-## Следующая анимация из очереди. Пустые и ещё не нарисованные пропускаются;
-## если играть нечего, кот остаётся на последнем кадре.
-func _play_next() -> void:
-	while not _queue.is_empty():
-		var item: Array = _queue.pop_front()
-		if item[0] != &"" and _sprite.sprite_frames.has_animation(item[0]):
-			_sprite.play(item[0], item[1])
-			return
+## Судья удержания текущей подсказки, если её сейчас держат; иначе null.
+func _holding() -> HoldJudge:
+	if sequencer == null or _current < 0:
+		return null
+	var hold := sequencer.judge(_current) as HoldJudge
+	return hold if hold != null and hold.is_holding() else null
 
 
-func _on_sprite_animation_changed() -> void:
-	var fit: Dictionary = _fit.get(_sprite.animation, {})
-	_sprite.offset = fit.get("offset", Vector2.ZERO)
-	_anim_scale = fit.get("scale", 1.0)
+## Пока держат: сердечки шкалы мурчания появляются по одному по ходу удержания, а после
+## весёлого «мяу» и окна «Отлично» кот начинает возмущаться.
+func _update_hold() -> void:
+	var hold := _holding()
+	if _hearts != null:
+		_hearts.visible = hold != null
+		var progress := hold.hold_progress(now()) if hold != null else 0.0
+		var hearts := _hearts.get_children()
+		for i in hearts.size():
+			var heart := hearts[i] as CanvasItem
+			if heart != null:
+				heart.visible = progress * hearts.size() >= i + 1
+	if hold != null and not _impatient and now() > hold.late_after():
+		_impatient = true
+		_mood = &"impatient"
+		_act_out(A_ANNOYED, [A_OVERHUG])
+
+
+# --- Отрисовка ---
+
+func _draw() -> void:
+	var view := get_viewport_rect().size
+	if not _has_level:
+		draw_rect(Rect2(Vector2.ZERO, view), ROOM)
+		draw_rect(Rect2(260, 820, view.x - 520, 160), RUG)
+	if _cat == null:
+		_draw_cat(_mood, now())
+
+
+func _draw_overlay() -> void:
+	var view := get_viewport_rect().size
+	var t := now()
+	if _cat == null:
+		_draw_burst(_overlay, t)
+		_draw_hearts(_overlay, t)  # у арта — сердечки из сцены уровня
+	Sketch.hand(_overlay, Vector2(960, 1000), _levels[Emg.A], _levels[Emg.B], Sketch.SKIN, 0.8)
+	_draw_hud(_overlay, view)
+	_popups.draw(_overlay, _font)  # поверх подложек интерфейса
 
 
 func _draw_cat(mood: StringName, t: float) -> void:
@@ -519,10 +541,8 @@ func _draw_burst(canvas: CanvasItem, t: float) -> void:
 
 ## Шкала мурчания: сердечки заполняются по ходу удержания.
 func _draw_hearts(canvas: CanvasItem, t: float) -> void:
-	if sequencer == null or _current < 0:
-		return
-	var hold := sequencer.judge(_current) as HoldJudge
-	if hold == null or not hold.is_holding():
+	var hold := _holding()
+	if hold == null:
 		return
 	var filled := hold.hold_progress(t) * HEARTS
 	for i in HEARTS:
@@ -532,7 +552,7 @@ func _draw_hearts(canvas: CanvasItem, t: float) -> void:
 
 
 func _draw_hud(canvas: CanvasItem, view: Vector2) -> void:
-	if _background != null:
+	if _has_level:
 		# Подложки, чтобы надписи читались поверх картинки.
 		var plate := Color(1, 1, 1, 0.8)
 		Sketch.rounded_rect(canvas, Rect2(24, 20, 540, 100), plate, 18.0)
@@ -545,9 +565,9 @@ func _draw_hud(canvas: CanvasItem, view: Vector2) -> void:
 		Sketch.text(canvas, _font, Vector2(40, 100), "Отлично %d · Хорошо %d · Мимо %d" % [
 			run.count(CueResult.Grade.PERFECT), run.count(CueResult.Grade.GOOD), run.count(CueResult.Grade.MISS),
 		], 24, TEXT)
-	Sketch.text(canvas, _font, Vector2(view.x - 940, 60), "мяу, мяу, МЯУ! — сжать и держать (F) · «Мрр!» — отпустить", 24, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 900)
+	Sketch.text(canvas, _font, Vector2(view.x - 940, 60), "грустное «мяу» — сжать и держать (F) · весёлое — отпустить", 24, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 900)
 	Sketch.text(canvas, _font, Vector2(view.x - 940, 96), "Кот зевает — не трогай · Esc — меню", 22, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 900)
 	if _hint:
 		var cue: Cue = chart.cues[_current] if _current >= 0 else null
-		var hint := "ничего не делай" if cue != null and cue.gesture == Cue.Gesture.NONE else "зажми F, отпусти, когда кот мурлыкнет «Мрр!»"
+		var hint := "ничего не делай" if cue != null and cue.gesture == Cue.Gesture.NONE else "зажми F на третье грустное «мяу», отпусти на третье весёлое"
 		Sketch.text(canvas, _font, Vector2(0, view.y - 40), "Подсказка: " + hint, 30, TEXT, HORIZONTAL_ALIGNMENT_CENTER, view.x)

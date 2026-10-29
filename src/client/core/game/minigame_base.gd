@@ -7,6 +7,8 @@ extends Node2D
 ## MinigameHost выключает autostart и передаёт чарт и сложность через configure().
 
 signal run_finished(run: RunResult)
+## Сцена после прохождения доиграла (_start_outro) — можно показывать итог.
+signal outro_finished
 
 @export_file("*.json") var chart_path := ""
 @export var tempo_mode: Tempo.Mode = Tempo.Mode.WAIT
@@ -16,6 +18,9 @@ signal run_finished(run: RunResult)
 ## Ритм: сколько звучит самый длинный записанный призыв игры до жеста (SoundBank.call_lead) —
 ## игра задаёт в _minigame_ready, анонс приходит не позже этого до доли.
 var call_lead_s := 0.0
+## Ожидание: сколько персонаж выходит на сцену — первая подсказка анонсируется после.
+## В Ритме подсказки идут по часам: выход должен успеть до первого призыва.
+var intro_s := 0.0
 
 var chart: Chart
 var difficulty := DifficultySettings.new()
@@ -36,9 +41,15 @@ var _call_cut_after := {}
 var _calls := {}
 ## Подсказка → номер последнего призыва: звук прежнего (до смены жеста) уже не запускается.
 var _call_ids := {}
+## Сигнал (schedule_signal) → номер последнего: отменённый уже не запускается.
+var _signal_ids := {}
+## Сигнал → его звучащий плеер.
+var _signals := {}
 ## Пауза (обрыв связи с датчиками): с какого момента; -1 — не на паузе.
 var _paused_at_usec := -1
 var _music: AudioStreamPlayer
+## Прохождение окончено, а сцена ещё доигрывает (_start_outro).
+var _outro := false
 
 
 func _ready() -> void:
@@ -49,6 +60,8 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = AudioBuses.MUSIC
 	add_child(_music)
+	# Фон — луп и у форматов без флага loop (wav): доиграл — сначала.
+	_music.finished.connect(_music.play)
 	assist.assisted.connect(_on_assisted)
 	EmgInput.onset.connect(_on_emg_onset)
 	EmgInput.release.connect(_on_emg_release)
@@ -199,6 +212,28 @@ func stop_call(index: int, force: bool = false) -> void:
 		_calls.erase(index)
 
 
+## Сигнал по ходу подсказки — например, «отпусти» в конце удержания. Записанная фраза
+## звучит так, чтобы её timing пришёлся на moment, в любом режиме темпа; заглушка — один
+## звук в moment. Если начало уже прошло, фраза играет с нужного места файла.
+## key — чем сигнал отменить (cancel_signal); новый сигнал с тем же key заменяет прежний.
+func schedule_signal(key: StringName, phrase: CallPhrase, moment: float) -> void:
+	if phrase == null:
+		return
+	var signal_id := int(_signal_ids.get(key, 0)) + 1
+	_signal_ids[key] = signal_id
+	var start := moment - phrase.lead()
+	schedule(start - AudioServer.get_output_latency(), _play_signal.bind(key, signal_id, phrase, start))
+
+
+## Сигнал больше не нужен (отпустили раньше): ещё не начавшийся не прозвучит, звучащий затихнет.
+func cancel_signal(key: StringName) -> void:
+	_signal_ids[key] = int(_signal_ids.get(key, 0)) + 1
+	var playing: Variant = _signals.get(key)
+	_signals.erase(key)
+	if is_instance_valid(playing):
+		_fade_out(playing)
+
+
 func play_sound(stream: AudioStream, bus: StringName = AudioBuses.VOICE, from: float = 0.0, length: float = INF) -> void:
 	_start_sound(stream, bus, from, length, NAN)
 
@@ -228,6 +263,17 @@ func _play_call(index: int, call_id: int, phrase: CallPhrase, start: float) -> v
 	var player := _start_sound(phrase.stream, AudioBuses.VOICE, late, INF, gesture_at, delay)
 	if player != null:
 		_calls[index] = {"player": player, "gesture_at": gesture_at}
+
+
+## start — когда по таймлайну должно быть слышно начало файла.
+func _play_signal(key: StringName, signal_id: int, phrase: CallPhrase, start: float) -> void:
+	if signal_id != _signal_ids.get(key):
+		return
+	var delay := audio_delay()
+	var late := maxf(0.0, now() + delay - start)
+	var player := _start_sound(phrase.stream, AudioBuses.VOICE, late, INF, start + phrase.lead(), delay)
+	if player != null:
+		_signals[key] = player
 
 
 func _play_call_syllable(index: int, call_id: int, stream: AudioStream, at: float) -> void:
@@ -292,6 +338,8 @@ func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 	stop_run()
 	tempo_mode = mode
 	_apply_difficulty()
+	if chart.sync == Chart.SYNC_MUSIC:
+		_apply_music_grid()
 	sequencer = CueSequencer.new(chart, mode, timing)
 	sequencer.call_lead_s = call_lead_s
 	# Отладочный таймлайн и журнал — раньше хуков игры, чтобы записи шли до её реакции.
@@ -309,7 +357,7 @@ func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 	_run_started_unix = int(Time.get_unix_time_from_system())
 	_run_started_usec = Time.get_ticks_usec()
 	if mode == Tempo.Mode.RHYTHM:
-		var synced: AudioStream = _music_stream() if chart.sync == Chart.SYNC_MUSIC else null
+		var synced: AudioStream = _music_stream(false) if chart.sync == Chart.SYNC_MUSIC else null
 		conductor.configure(chart.bpm, chart.offset_s, synced)
 		conductor.metronome = metronome
 		conductor.start()
@@ -325,7 +373,10 @@ func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 	])
 	_start_music(mode)
 	_on_run_started()
-	sequencer.start(now())
+	if mode == Tempo.Mode.WAIT and intro_s > 0.0:
+		schedule(now() + intro_s, func() -> void: sequencer.start(now()))
+	else:
+		sequencer.start(now())
 
 
 func _exit_tree() -> void:
@@ -342,6 +393,23 @@ func stop_run() -> void:
 	_call_cut_after.clear()
 	_calls.clear()
 	_call_ids.clear()
+	_signal_ids.clear()
+	_signals.clear()
+	_outro = false
+
+
+func is_outro_playing() -> bool:
+	return _outro
+
+
+## Сцена после прохождения доиграла (_start_outro): музыка стихает, можно показывать итог.
+func finish_outro() -> void:
+	if not _outro:
+		return
+	_outro = false
+	conductor.stop()
+	_music.stop()
+	outro_finished.emit()
 
 
 func _apply_difficulty() -> void:
@@ -366,16 +434,31 @@ func _start_music(mode: Tempo.Mode) -> void:
 		_music.play()
 
 
-func _music_stream() -> AudioStream:
-	if chart.music == "":
-		return null
-	var path := Assets.audio(chart.minigame, "background", chart.music)
+## loop — фоновый луп; трек, по которому идут часы Ритма, не зацикливается: позиция
+## прыгнула бы в начало, и часы вместе с ней.
+func _music_stream(loop: bool = true) -> AudioStream:
+	var path := _music_path()
 	if path == "":
 		return null
 	var stream: AudioStream = load(path)
 	if "loop" in stream:
-		stream.set("loop", true)
+		stream.set("loop", loop)
 	return stream
+
+
+func _music_path() -> String:
+	return Assets.audio(chart.minigame, "background", chart.music) if chart.music != "" else ""
+
+
+## Игра «по музыке»: сетка долей — из описания трека (Chart.use_music_grid), подсказки
+## чарта стоят на её долях. Нет трека — остаётся темп чарта.
+func _apply_music_grid() -> void:
+	var path := _music_path()
+	if path == "":
+		return
+	var error := chart.use_music_grid(Assets.meta(path))
+	if error != "":
+		Log.error("audio", "%s: %s — подсказки идут по темпу чарта" % [Assets.meta_path(path).get_file(), error])
 
 
 func _to_timeline(t_usec: int) -> float:
@@ -482,9 +565,11 @@ func _on_sequencer_finished(run: RunResult) -> void:
 	var offset := run.median_metric("offset_s")
 	if not is_nan(offset):
 		Log.debug("run", "смещение начала жеста от доли: медиана %+.3f с" % offset)
-	conductor.stop()
-	_music.stop()
 	_on_run_finished(run)
+	_outro = _start_outro()
+	if not _outro:
+		conductor.stop()
+		_music.stop()
 	run_finished.emit(run)
 
 
@@ -617,3 +702,9 @@ func _on_assist(_ch: int) -> void:
 
 func _on_run_finished(_run: RunResult) -> void:
 	pass
+
+
+## Сцена после последней подсказки (персонаж уходит). true — она идёт: прохождение уже
+## записано, а итог покажется, когда игра вызовет finish_outro(); музыка играет до тех пор.
+func _start_outro() -> bool:
+	return false

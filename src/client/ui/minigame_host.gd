@@ -107,6 +107,9 @@ func _on_run_finished(run: RunResult) -> void:
 	var xp_before := App.progress.xp
 	var changes := App.record_run(entry.id, run, difficulty, game.chart.skills)
 	_offered = App.progress.offers_next_mode(entry.id, run.mode)
+	# Прохождение уже записано; итог — когда сцена доиграет (персонаж ушёл).
+	if game.is_outro_playing():
+		await game.outro_finished
 	_results.show_outcome(entry.title, run, changes, _reviews.pick(run, _rng),
 		RunSummary.compare_lines(run, previous), MasterRanks.award_lines(xp_before, App.progress.xp), _offered)
 	outcome_shown.emit(run, changes)

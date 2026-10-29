@@ -5,7 +5,8 @@ extends RefCounted
 
 ## Темп задают призывы персонажей, музыка — фон (как Ringside, ГДД 11).
 const SYNC_CUES := "cues"
-## Подсказки на долях трека — для игр «по музыке», после MVP.
+## Подсказки на долях трека — игры «по музыке»: доля чарта — начало призыва (CueSequencer.cue_time).
+## Сетку долей задаёт описание трека (use_music_grid), bpm и offset_s чарта — запасные, пока трека нет.
 const SYNC_MUSIC := "music"
 const CHARTS_DIR := "res://data/charts"
 
@@ -41,15 +42,32 @@ static func path_for(chart_id: String) -> String:
 	return CHARTS_DIR.path_join(chart_id + ".json")
 
 
+## Сетка долей из описания трека (<трек>.json рядом с ним): start — начало ритма, с;
+## timing — шаг, через который можно ставить начало призыва (акцентные доли), с.
+## Возвращает ошибку или пустую строку; при ошибке темп не меняется.
+func use_music_grid(meta: Dictionary) -> String:
+	var start: Variant = meta.get("start")
+	var beat: Variant = meta.get("timing")
+	if not (start is float or start is int) or float(start) < 0.0:
+		return "нет start ≥ 0 (начало ритма, с)"
+	if not (beat is float or beat is int) or float(beat) <= 0.0:
+		return "нет timing > 0 (шаг, через который ставятся начала призывов, с)"
+	offset_s = float(start)
+	bpm = 60.0 / float(beat)
+	return ""
+
+
 ## Копия чарта под сложность: темп ×bpm_scale, удержания ×hold_scale, первые cue_limit
 ## подсказок (0 — все). После удлинённых удержаний следующие подсказки сдвигаются,
-## чтобы паузы между ними сохранились.
+## чтобы паузы между ними сохранились. У чарта по музыке темп задаёт трек, а удержания
+## округляются до целых долей — отпускание и следующие подсказки остаются на долях.
 func derive(bpm_scale: float = 1.0, hold_scale: float = 1.0, cue_limit: int = 0) -> Chart:
+	var on_grid := sync == SYNC_MUSIC
 	var copy := Chart.new()
 	copy.id = id
 	copy.minigame = minigame
 	copy.version = version
-	copy.bpm = bpm * bpm_scale
+	copy.bpm = bpm if on_grid else bpm * bpm_scale
 	copy.offset_s = offset_s
 	copy.music = music
 	copy.sync = sync
@@ -62,8 +80,11 @@ func derive(bpm_scale: float = 1.0, hold_scale: float = 1.0, cue_limit: int = 0)
 		var cue := cues[i].copy()
 		cue.beat += shift
 		if cue.gesture == Cue.Gesture.HOLD:
-			shift += cue.hold_beats * (hold_scale - 1.0)
-			cue.hold_beats *= hold_scale
+			var hold_beats := cue.hold_beats * hold_scale
+			if on_grid:
+				hold_beats = maxf(1.0, roundf(hold_beats))
+			shift += hold_beats - cue.hold_beats
+			cue.hold_beats = hold_beats
 			cue.hold_s *= hold_scale
 		copy.cues.append(cue)
 	return copy

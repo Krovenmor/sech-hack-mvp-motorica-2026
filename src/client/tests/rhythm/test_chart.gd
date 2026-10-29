@@ -65,6 +65,39 @@ func test_sync_mode() -> void:
 	assert_true(not Chart.from_dict(data).is_valid(), "неизвестный sync — ошибка")
 
 
+func test_music_grid_from_track_meta() -> void:
+	var data := _base()
+	data.sync = "music"
+	data.cues = [{"beat": 2, "gesture": "none"}]
+	var chart := Chart.from_dict(data)
+	assert_eq(chart.use_music_grid({"start": 5.8, "timing": 0.6}), "")
+	assert_near(chart.bpm, 100.0, 1e-6, "доля 0,6 с — 100 BPM")
+	assert_near(chart.time_of(2.0), 7.0, 1e-6, "5,8 с + 2 доли × 0,6 с")
+	assert_true(chart.use_music_grid({"start": 1.0}) != "", "без timing — ошибка")
+	assert_true(chart.use_music_grid({"start": -1.0, "timing": 0.5}) != "", "start < 0 — ошибка")
+	assert_near(chart.bpm, 100.0, 1e-6, "при ошибке сетка не меняется")
+	assert_near(chart.offset_s, 5.8, 1e-6)
+
+
+func test_derive_keeps_music_chart_on_beats() -> void:
+	var data := _base()
+	data.cues = [
+		{"beat": 4, "gesture": "hold", "ch": "A", "hold_beats": 2, "hold_s": 1.0},
+		{"beat": 10, "gesture": "hold", "ch": "A", "hold_beats": 3},
+	]
+	var by_cues := Chart.from_dict(data).derive(1.5, 1.4)
+	assert_near(by_cues.bpm, 180.0, 1e-6, "по подсказкам темп меняется")
+	assert_near(by_cues.cues[1].beat, 10.8, 1e-6, "сдвиг на 2 × 0,4 доли")
+	data.sync = "music"
+	var on_grid := Chart.from_dict(data).derive(1.5, 1.4)
+	assert_near(on_grid.bpm, 120.0, 1e-6, "по музыке темп задаёт трек — bpm_scale не применяется")
+	assert_near(on_grid.cues[0].hold_beats, 3.0, 1e-6, "2 × 1,4 = 2,8 → 3 доли")
+	assert_near(on_grid.cues[0].hold_s, 1.4, 1e-6, "секунды Ожидания — без округления")
+	assert_near(on_grid.cues[1].beat, 11.0, 1e-6, "следующая сдвинута на целую долю")
+	assert_near(on_grid.cues[1].hold_beats, 4.0, 1e-6, "3 × 1,4 = 4,2 → 4 доли")
+	assert_near(Chart.from_dict(data).derive(1.0, 0.3).cues[0].hold_beats, 1.0, 1e-6, "не короче доли")
+
+
 func test_empty_chart_is_invalid() -> void:
 	assert_true(not Chart.from_dict(_base()).is_valid(), "без подсказок чарт некорректен")
 	assert_true(not Chart.load_file("res://data/charts/missing.json").is_valid(), "нет файла — некорректен")

@@ -81,8 +81,19 @@ func call_lead() -> float:
 	return maxf(chart.lead_beats * chart.seconds_per_beat(), call_lead_s)
 
 
+## Момент ответа на подсказку. По подсказкам — её доля. По музыке — через response_delay
+## после доли чарта.
 func cue_time(index: int) -> float:
-	return chart.time_of(chart.cues[index].beat)
+	return chart.time_of(chart.cues[index].beat) + response_delay()
+
+
+## По музыке доля чарта — начало призыва, а жест (timing записанной фразы) — на доле сетки,
+## ближайшей к концу призыва (call_lead_s): фраза, записанная в темпе трека, ложится слогами
+## на доли, а её акцент — точно на долю. По подсказкам — 0.
+func response_delay() -> float:
+	if chart.sync != Chart.SYNC_MUSIC:
+		return 0.0
+	return roundf(call_lead_s / chart.seconds_per_beat()) * chart.seconds_per_beat()
 
 
 ## Открытый судья подсказки или null.

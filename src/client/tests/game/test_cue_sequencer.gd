@@ -55,6 +55,18 @@ func test_rhythm_run() -> void:
 	assert_eq(finished_run.false_activations, 1, "лишний чистый жест считается, наводка — нет")
 
 
+func test_music_chart_beat_is_call_start() -> void:
+	var chart := Chart.from_dict({"id": "seq", "minigame": "test", "bpm": 60, "offset_s": 0.5, "sync": "music",
+		"cues": [{"beat": 2, "gesture": "tap", "ch": "A"}]})
+	var seq := CueSequencer.new(chart, Tempo.Mode.RHYTHM, Timing.new())
+	seq.call_lead_s = 0.8
+	assert_near(seq.cue_time(0), 3.5, 1e-6, "призыв с доли 2 (2,5 с) длиной 0,8 с — жест на ближайшей доле, 3")
+	seq.call_lead_s = 1.6
+	assert_near(seq.cue_time(0), 4.5, 1e-6, "призыв 1,6 с — жест через 2 доли")
+	chart.sync = Chart.SYNC_CUES
+	assert_near(seq.cue_time(0), 2.5, 1e-6, "по подсказкам ответ — на доле")
+
+
 func test_rhythm_stray_is_early_or_late_for_nearest_cue() -> void:
 	var seq := _sequencer([
 		{"beat": 2, "gesture": "tap", "ch": "A"},
