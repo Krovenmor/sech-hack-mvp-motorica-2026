@@ -3,16 +3,28 @@
 [ext_resource type="Texture2D" uid="uid://pvlob54l4cg8" path="res://assets/visuals/high_five/fox_funny.png" id="1_amhv7"]
 [ext_resource type="Texture2D" uid="uid://cxxwt1a5a3gff" path="res://assets/visuals/high_five/fox_anim_hand/1-Photoroom.png" id="1_jsmrd"]
 [ext_resource type="Texture2D" uid="uid://dfq526110ddlo" path="res://assets/visuals/high_five/fox_anim_hand/2-Photoroom.png" id="2_bv4qb"]
+[ext_resource type="Texture2D" uid="uid://btxq4vnw6b2o8" path="res://assets/visuals/high_five/fox_idle_hand/1.png" id="2_ms3yl"]
 [ext_resource type="Texture2D" uid="uid://cqomji0hjstqy" path="res://assets/visuals/high_five/fox_anim_hand/3-Photoroom.png" id="3_2f0yr"]
+[ext_resource type="Texture2D" uid="uid://sto4fnp1kdxp" path="res://assets/visuals/high_five/fox_idle_hand/2.png" id="3_b2xug"]
 [ext_resource type="Texture2D" uid="uid://cgic18g2bmhh5" path="res://assets/visuals/high_five/fox_anim_hand/4-Photoroom.png" id="4_3um0k"]
+[ext_resource type="Texture2D" uid="uid://iqlqm4y63f0h" path="res://assets/visuals/high_five/fox_idle_kick/1.png" id="4_thuid"]
 [ext_resource type="Texture2D" uid="uid://blr1qm3ydwn1n" path="res://assets/visuals/high_five/fox_anim_hand/5-Photoroom.png" id="5_lidxn"]
+[ext_resource type="Texture2D" uid="uid://cuyprd7m4viho" path="res://assets/visuals/high_five/fox_idle_kick/2.png" id="5_q53d4"]
 [ext_resource type="Texture2D" uid="uid://de8ghprllgku3" path="res://assets/visuals/high_five/fox_anim_hand/6-Photoroom.png" id="6_ryc5i"]
+[ext_resource type="Texture2D" uid="uid://djrvvhx8ax5n1" path="res://assets/visuals/high_five/fox_walk_l/1.png" id="6_sc3kv"]
+[ext_resource type="Texture2D" uid="uid://cicv1cctnbvlu" path="res://assets/visuals/high_five/fox_walk_l/2.png" id="7_p5xxj"]
 [ext_resource type="Texture2D" uid="uid://ch4yrm3c6xsx8" path="res://assets/visuals/high_five/fox_anim_hand/7-Photoroom.png" id="7_rpl0s"]
 [ext_resource type="Texture2D" uid="uid://iway0a2653xx" path="res://assets/visuals/high_five/fox_anim_hand/8-Photoroom.png" id="8_3bn0x"]
+[ext_resource type="Texture2D" uid="uid://sjowtoh43ypn" path="res://assets/visuals/high_five/fox_walk_l/3.png" id="8_p154e"]
 [ext_resource type="Texture2D" uid="uid://bsuwh7r264do5" path="res://assets/visuals/high_five/fox_anim_hand/9-Photoroom.png" id="9_5md2i"]
+[ext_resource type="Texture2D" uid="uid://dpxbq6cnw3hct" path="res://assets/visuals/high_five/fox_walk_l/4.png" id="9_yaue8"]
 [ext_resource type="Texture2D" uid="uid://bj2lempg7j2jd" path="res://assets/visuals/high_five/fox_anim_hand/10-Photoroom.png" id="10_8x41f"]
+[ext_resource type="Texture2D" uid="uid://u6ym7rea4hj0" path="res://assets/visuals/high_five/fox_walk_l/5.png" id="10_vd4fu"]
+[ext_resource type="Texture2D" uid="uid://yft34egdhp0p" path="res://assets/visuals/high_five/fox_walk_l/6.png" id="11_2yae4"]
 [ext_resource type="Texture2D" uid="uid://c2bdyhfbi41qf" path="res://assets/visuals/high_five/fox_anim_hand/11-Photoroom.png" id="11_pbic5"]
+[ext_resource type="Texture2D" uid="uid://c2n0k01c82v4" path="res://assets/visuals/high_five/fox_walk_l/7.png" id="12_1vk8q"]
 [ext_resource type="Texture2D" uid="uid://osxqatai56lb" path="res://assets/visuals/high_five/fox_anim_kick/2.png" id="13_qil71"]
+[ext_resource type="Texture2D" uid="uid://bs3jpoaoq8x5b" path="res://assets/visuals/high_five/fox_walk_l/8.png" id="13_yp87q"]
 [ext_resource type="Texture2D" uid="uid://rarcjxmaiewc" path="res://assets/visuals/high_five/fox_anim_kick/3.png" id="14_bkyah"]
 [ext_resource type="Texture2D" uid="uid://cx5yjinf5c6io" path="res://assets/visuals/high_five/fox_anim_kick/4.png" id="15_stjtc"]
 [ext_resource type="Texture2D" uid="uid://c1siu4m6haxub" path="res://assets/visuals/high_five/fox_anim_kick/5.png" id="16_2wtn1"]
@@ -22,6 +34,12 @@
 [ext_resource type="Texture2D" uid="uid://bgs32p3g57tuh" path="res://assets/visuals/high_five/fox_anim_kick/9.png" id="20_gblg2"]
 [ext_resource type="Texture2D" uid="uid://d3k62pkb3nq8h" path="res://assets/visuals/high_five/fox_anim_kick/10.png" id="21_6ghpw"]
 [ext_resource type="Texture2D" uid="uid://c6ustly6t4v82" path="res://assets/visuals/high_five/fox_anim_kick/11.png" id="22_71ewb"]
+[ext_resource type="Texture2D" uid="uid://bd4taks3velka" path="res://assets/visuals/high_five/fox_walk_start/1.png" id="35_m3b1f"]
+[ext_resource type="Texture2D" uid="uid://hjhcapq7liot" path="res://assets/visuals/high_five/fox_walk_start/2.png" id="36_0m2wn"]
+[ext_resource type="Texture2D" uid="uid://d0odgf2wbtyhy" path="res://assets/visuals/high_five/fox_walk_start/3.png" id="37_6uhik"]
+[ext_resource type="Texture2D" uid="uid://5aamvy78tert" path="res://assets/visuals/high_five/fox_walk_start/4.png" id="38_h0dec"]
+[ext_resource type="Texture2D" uid="uid://dk36dklt7vlbd" path="res://assets/visuals/high_five/fox_walk_start/5.png" id="39_uwy6g"]
+[ext_resource type="Texture2D" uid="uid://b3mv3qsp6va5w" path="res://assets/visuals/high_five/fox_walk_start/6.png" id="40_6anxu"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
 animations = [{
@@ -31,7 +49,58 @@ animations = [{
 }],
 "loop": 1,
 "name": &"cy_funny",
-"speed": 5.0
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_ms3yl")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_b2xug")
+}],
+"loop": 1,
+"name": &"cy_waiting_hand",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_thuid")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_q53d4")
+}],
+"loop": 1,
+"name": &"cy_waiting_kick",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_sc3kv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_p5xxj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_p154e")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_yaue8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_vd4fu")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_2yae4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_1vk8q")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_yp87q")
+}],
+"loop": 1,
+"name": &"cy_walking",
+"speed": 8.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -74,7 +143,7 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_idle_hand",
-"speed": 8.0
+"speed": 24.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -109,10 +178,34 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_idle_kick",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("35_m3b1f")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_0m2wn")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_6uhik")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_h0dec")
+}, {
+"duration": 1.0,
+"texture": ExtResource("39_uwy6g")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_6anxu")
+}],
+"loop": 0,
+"name": &"tr_idle_walk",
 "speed": 8.0
 }]
 
 [node name="Fox" type="AnimatedSprite2D" unique_id=283045589]
 sprite_frames = SubResource("SpriteFrames_fdtnf")
-animation = &"cy_funny"
+animation = &"cy_walking"
 autoplay = "idle"
+frame_progress = 0.42009148

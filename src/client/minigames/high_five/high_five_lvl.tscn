@@ -74,6 +74,7 @@ metadata/_custom_type_script = "uid://bv4ggpjn0aj6t"
 position = Vector2(12, -4)
 
 [node name="Wall_1" type="Sprite2D" parent="." unique_id=1222845610]
+visible = false
 modulate = Color(0.7919991, 0.79199916, 0.7919991, 1)
 position = Vector2(538, 242.24)
 scale = Vector2(0.6823027, 0.70312494)

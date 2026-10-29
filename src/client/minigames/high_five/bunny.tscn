@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://4twmmc8clbnn"]
 
-[ext_resource type="Texture2D" uid="uid://ndulo3pkj32v" path="res://assets/visuals/high_five/bunny_anim_kick/1.png" id="1_gyps8"]
+[ext_resource type="Texture2D" uid="uid://c5305brcni3ky" path="res://assets/visuals/high_five/bunny_idle/1.png" id="1_gtewy"]
 [ext_resource type="Texture2D" uid="uid://d3286lfd7xfn4" path="res://assets/visuals/high_five/bunny_anim_hand/2.png" id="2_lwc3n"]
+[ext_resource type="Texture2D" uid="uid://dkco8q6feylil" path="res://assets/visuals/high_five/bunny_idle/2.png" id="2_souy8"]
+[ext_resource type="Texture2D" uid="uid://dqlrcnvh3hvba" path="res://assets/visuals/high_five/bunny_lose/hand.png" id="3_set1h"]
 [ext_resource type="Texture2D" uid="uid://csqu0pey0i2yy" path="res://assets/visuals/high_five/bunny_anim_hand/3.png" id="3_sibrv"]
 [ext_resource type="Texture2D" uid="uid://bleigxh5ota3b" path="res://assets/visuals/high_five/bunny_anim_hand/4.png" id="4_gtewy"]
 [ext_resource type="Texture2D" uid="uid://c5avxdj182bdq" path="res://assets/visuals/high_five/bunny_anim_hand/5.png" id="5_souy8"]
@@ -31,16 +33,28 @@
 [ext_resource type="Texture2D" uid="uid://bjstt7iwqv4ex" path="res://assets/visuals/high_five/bunny_anim_win/9.png" id="29_hjspy"]
 [ext_resource type="Texture2D" uid="uid://bv60gxr8r3iga" path="res://assets/visuals/high_five/bunny_anim_win/10.png" id="30_2re18"]
 [ext_resource type="Texture2D" uid="uid://jvr1rxir5sew" path="res://assets/visuals/high_five/bunny_anim_win/11.png" id="31_xtfp3"]
+[ext_resource type="Texture2D" uid="uid://d1ydl8nxg0dnq" path="res://assets/visuals/high_five/bunny_lose/kick.png" id="34_6mknt"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_gyps8")
+"texture": ExtResource("1_gtewy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_souy8")
 }],
 "loop": 1,
 "name": &"idle",
-"speed": 8.0
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_set1h")
+}],
+"loop": 1,
+"name": &"tr_hand_loose",
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -75,7 +89,7 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_idle_hand",
-"speed": 8.0
+"speed": 24.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -110,7 +124,7 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_idle_kick",
-"speed": 8.0
+"speed": 24.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -145,11 +159,18 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_idle_win",
-"speed": 8.0
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("34_6mknt")
+}],
+"loop": 0,
+"name": &"tr_kick_loose",
+"speed": 4.0
 }]
 
 [node name="Bunny" type="AnimatedSprite2D" unique_id=1617868640]
 sprite_frames = SubResource("SpriteFrames_fdtnf")
-animation = &"idle"
+animation = &"tr_idle_hand"
 autoplay = "idle"
-frame_progress = 0.009098754
