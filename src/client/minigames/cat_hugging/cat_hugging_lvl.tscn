@@ -47,7 +47,7 @@ lifetime = 8.0
 preprocess = 8.01
 randomness = 0.5
 lifetime_randomness = 0.3
-spread = 61.2
+spread = 65.0
 gravity = Vector2(0, -4)
 color = Color(0.9019608, 0.6, 0.87058824, 1)
 
