@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://dlhbbkyvsi7x"]
+
+[ext_resource type="Texture2D" uid="uid://ur0y2u62cu4p" path="res://assets/visuals/cat_hugging/cat/heart/heart_anim.png" id="1_moymb"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_moymb"]
+atlas = ExtResource("1_moymb")
+region = Rect2(1112, 0, 556, 560)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5koml"]
+atlas = ExtResource("1_moymb")
+region = Rect2(1668, 0, 556, 560)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_moymb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5koml")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}]
+
+[node name="Heart" type="AnimatedSprite2D" unique_id=934798314]
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.77537465

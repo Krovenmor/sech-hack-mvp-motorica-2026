@@ -1,0 +1,89 @@
+[gd_scene format=3 uid="uid://nuflq7qj3kib"]
+
+[ext_resource type="Texture2D" uid="uid://wui5sdbvnhtg" path="res://assets/visuals/high_five/high_five_back_1.png" id="1_21a7h"]
+[ext_resource type="Texture2D" uid="uid://c4kaum14w20ng" path="res://assets/visuals/high_five/high_five_deer_opened_eye.png" id="2_6fggn"]
+[ext_resource type="PackedScene" uid="uid://4twmmc8clbnn" path="res://minigames/high_five/bunny.tscn" id="2_imba6"]
+[ext_resource type="Script" uid="uid://dc3oyyxr7kh83" path="res://minigames/common/blinker.gd" id="3_4ku4q"]
+[ext_resource type="PackedScene" uid="uid://cn8v3xl5lkkga" path="res://minigames/high_five/fox.tscn" id="3_rrdmp"]
+[ext_resource type="Texture2D" uid="uid://b8nrx5p26aklt" path="res://assets/visuals/high_five/hand_icon_2.png" id="4_4ku4q"]
+[ext_resource type="Texture2D" uid="uid://mq8llipnkal4" path="res://assets/visuals/high_five/hand_icon_1.png" id="5_bl661"]
+[ext_resource type="PackedScene" uid="uid://0pcxe1xu42c" path="res://minigames/high_five/stinky_mouse.tscn" id="6_bl661"]
+[ext_resource type="Script" uid="uid://bv4ggpjn0aj6t" path="res://ui/street/ambient/path_driver.gd" id="8_f78j1"]
+[ext_resource type="Texture2D" uid="uid://chy4owg3sc4gf" path="res://assets/visuals/high_five/high_five_wall_1.png" id="8_q8ufp"]
+
+[sub_resource type="Curve2D" id="Curve2D_q8ufp"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -207, 220, 0, 0, 0, 0, 98, 227, 0, 0, 0, 0, 411, 72, 0, 0, 0, 0, 535, 65, 0, 0, 0, 0, 537, -338, 0, 0, 0, 0, 538, -618)
+}
+point_count = 6
+
+[node name="HighFive" type="Node2D" unique_id=573958136]
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1001249187]
+modulate = Color(0.7919991, 0.79199916, 0.7919991, 1)
+position = Vector2(960.00006, 540)
+scale = Vector2(0.6823027, 0.70312494)
+texture = ExtResource("1_21a7h")
+
+[node name="DeerEyeMan" type="Sprite2D" parent="Background" unique_id=1026372725]
+visible = false
+position = Vector2(581.8531, -605.8667)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("2_6fggn")
+script = ExtResource("3_4ku4q")
+interval_s = 3.0
+
+[node name="DeerEyeWomen" type="Sprite2D" parent="Background" unique_id=1154970956]
+modulate = Color(1.0306003, 1.0306003, 1.0306003, 1)
+position = Vector2(335.62805, -597.3334)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("2_6fggn")
+flip_h = true
+script = ExtResource("3_4ku4q")
+interval_s = 3.0
+
+[node name="Signs" type="Node2D" parent="." unique_id=1587105352]
+visible = false
+position = Vector2(989, 191)
+
+[node name="KickSign" type="Sprite2D" parent="Signs" unique_id=160069259]
+texture = ExtResource("4_4ku4q")
+
+[node name="HandSign" type="Sprite2D" parent="Signs" unique_id=806528568]
+visible = false
+texture = ExtResource("5_bl661")
+
+[node name="Path2D" type="Path2D" parent="." unique_id=410441540]
+position = Vector2(0, 270)
+curve = SubResource("Curve2D_q8ufp")
+
+[node name="PathDriver" type="PathFollow2D" parent="Path2D" unique_id=1806011742]
+position = Vector2(-207, 220)
+rotation = 0.02294679
+script = ExtResource("8_f78j1")
+speed = 160.0
+respawn_min = 25.0
+respawn_max = 45.0
+bob_height = 4.0
+bob_rate = 5.0
+start_ratio = 0.1
+metadata/_custom_type_script = "uid://bv4ggpjn0aj6t"
+
+[node name="StinkyMouse" parent="Path2D/PathDriver" unique_id=74933461 instance=ExtResource("6_bl661")]
+position = Vector2(12, -4)
+
+[node name="Wall_1" type="Sprite2D" parent="." unique_id=1222845610]
+modulate = Color(0.7919991, 0.79199916, 0.7919991, 1)
+position = Vector2(538, 242.24)
+scale = Vector2(0.6823027, 0.70312494)
+texture = ExtResource("8_q8ufp")
+
+[node name="Bunny" parent="." unique_id=1617868640 instance=ExtResource("2_imba6")]
+position = Vector2(679, 642)
+frame_progress = 0.0
+
+[node name="Fox" parent="." unique_id=283045589 instance=ExtResource("3_rrdmp")]
+position = Vector2(1277, 474)
+animation = &"tr_idle_hand"
+frame = 9
+frame_progress = 1.0

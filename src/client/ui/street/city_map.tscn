@@ -31,6 +31,7 @@
 [ext_resource type="AudioStream" uid="uid://d1253aie06mxd" path="res://assets/audio/city_map/background/street-ambience.mp3" id="26_6fqo4"]
 [ext_resource type="PackedScene" uid="uid://je403kk28jeg" path="res://ui/street/ambient/mayor.tscn" id="27_yugem"]
 [ext_resource type="AudioStream" uid="uid://1wi65hu7koj" path="res://assets/audio/city_map/background/river-sound.ogg" id="31_meb7o"]
+[ext_resource type="PackedScene" uid="uid://vyx0dngppe14" path="res://ui/street/ambient/cat_mini.tscn" id="32_qd3xq"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_f6spj"]
 animations = [{
@@ -153,6 +154,10 @@ texture = ExtResource("5_e1es1")
 
 [node name="Mayor" parent="." unique_id=543672148 instance=ExtResource("27_yugem")]
 position = Vector2(1533, 304)
+
+[node name="CatMini" parent="." unique_id=678240315 instance=ExtResource("32_qd3xq")]
+position = Vector2(404, 329)
+frame_progress = 0.24806923
 
 [node name="WalkingPath_1" type="Path2D" parent="." unique_id=1628971022]
 curve = SubResource("Curve2D_ibbto")

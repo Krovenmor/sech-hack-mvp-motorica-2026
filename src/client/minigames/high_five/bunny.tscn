@@ -1,0 +1,155 @@
+[gd_scene format=3 uid="uid://4twmmc8clbnn"]
+
+[ext_resource type="Texture2D" uid="uid://ndulo3pkj32v" path="res://assets/visuals/high_five/bunny_anim_kick/1.png" id="1_gyps8"]
+[ext_resource type="Texture2D" uid="uid://d3286lfd7xfn4" path="res://assets/visuals/high_five/bunny_anim_hand/2.png" id="2_lwc3n"]
+[ext_resource type="Texture2D" uid="uid://csqu0pey0i2yy" path="res://assets/visuals/high_five/bunny_anim_hand/3.png" id="3_sibrv"]
+[ext_resource type="Texture2D" uid="uid://bleigxh5ota3b" path="res://assets/visuals/high_five/bunny_anim_hand/4.png" id="4_gtewy"]
+[ext_resource type="Texture2D" uid="uid://c5avxdj182bdq" path="res://assets/visuals/high_five/bunny_anim_hand/5.png" id="5_souy8"]
+[ext_resource type="Texture2D" uid="uid://ckeiuuv3kytik" path="res://assets/visuals/high_five/bunny_anim_hand/6.png" id="6_set1h"]
+[ext_resource type="Texture2D" uid="uid://bt4q4t2ibwmt8" path="res://assets/visuals/high_five/bunny_anim_hand/7.png" id="7_6mknt"]
+[ext_resource type="Texture2D" uid="uid://c11snuwre2hug" path="res://assets/visuals/high_five/bunny_anim_hand/8.png" id="8_36uk5"]
+[ext_resource type="Texture2D" uid="uid://blgwxv7b15105" path="res://assets/visuals/high_five/bunny_anim_hand/9.png" id="9_j27oi"]
+[ext_resource type="Texture2D" uid="uid://cpoivqkh1n30x" path="res://assets/visuals/high_five/bunny_anim_hand/10.png" id="10_kdbf2"]
+[ext_resource type="Texture2D" uid="uid://cqe0pa3axxi8l" path="res://assets/visuals/high_five/bunny_anim_hand/11.png" id="11_mccxb"]
+[ext_resource type="Texture2D" uid="uid://ija7a5sovlgc" path="res://assets/visuals/high_five/bunny_anim_kick/2.png" id="12_ty4n6"]
+[ext_resource type="Texture2D" uid="uid://cxhwv2gera2vo" path="res://assets/visuals/high_five/bunny_anim_kick/3.png" id="13_4niiq"]
+[ext_resource type="Texture2D" uid="uid://dfoj3afokvtxw" path="res://assets/visuals/high_five/bunny_anim_kick/4.png" id="14_8tifq"]
+[ext_resource type="Texture2D" uid="uid://5qvj6hbi2a5i" path="res://assets/visuals/high_five/bunny_anim_kick/5.png" id="15_r83qq"]
+[ext_resource type="Texture2D" uid="uid://yu782lpr24v8" path="res://assets/visuals/high_five/bunny_anim_kick/6.png" id="16_783fi"]
+[ext_resource type="Texture2D" uid="uid://cl5k3vrdbhmkf" path="res://assets/visuals/high_five/bunny_anim_kick/7.png" id="17_wfs7k"]
+[ext_resource type="Texture2D" uid="uid://ggnxn5jg0rwl" path="res://assets/visuals/high_five/bunny_anim_kick/8.png" id="18_uv53u"]
+[ext_resource type="Texture2D" uid="uid://dqllvoddrii61" path="res://assets/visuals/high_five/bunny_anim_kick/9.png" id="19_o2gbt"]
+[ext_resource type="Texture2D" uid="uid://bgek6kmh8bopv" path="res://assets/visuals/high_five/bunny_anim_kick/10.png" id="20_aaq8i"]
+[ext_resource type="Texture2D" uid="uid://sjugf5nnvcfc" path="res://assets/visuals/high_five/bunny_anim_kick/11.png" id="21_7oy8e"]
+[ext_resource type="Texture2D" uid="uid://c5qqwbehbhx0f" path="res://assets/visuals/high_five/bunny_anim_win/2.png" id="22_k0a4n"]
+[ext_resource type="Texture2D" uid="uid://cy1g5pjjlkove" path="res://assets/visuals/high_five/bunny_anim_win/3.png" id="23_krhbk"]
+[ext_resource type="Texture2D" uid="uid://cdagu61l6j8uf" path="res://assets/visuals/high_five/bunny_anim_win/4.png" id="24_m38u8"]
+[ext_resource type="Texture2D" uid="uid://d3dgdmo3ekn10" path="res://assets/visuals/high_five/bunny_anim_win/5.png" id="25_5eveq"]
+[ext_resource type="Texture2D" uid="uid://ko6intj0p5e4" path="res://assets/visuals/high_five/bunny_anim_win/6.png" id="26_fpj5t"]
+[ext_resource type="Texture2D" uid="uid://8p28ya5r4fug" path="res://assets/visuals/high_five/bunny_anim_win/7.png" id="27_q46fy"]
+[ext_resource type="Texture2D" uid="uid://ujc8owo4t3sr" path="res://assets/visuals/high_five/bunny_anim_win/8.png" id="28_7ddfk"]
+[ext_resource type="Texture2D" uid="uid://bjstt7iwqv4ex" path="res://assets/visuals/high_five/bunny_anim_win/9.png" id="29_hjspy"]
+[ext_resource type="Texture2D" uid="uid://bv60gxr8r3iga" path="res://assets/visuals/high_five/bunny_anim_win/10.png" id="30_2re18"]
+[ext_resource type="Texture2D" uid="uid://jvr1rxir5sew" path="res://assets/visuals/high_five/bunny_anim_win/11.png" id="31_xtfp3"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_gyps8")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_lwc3n")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_sibrv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_gtewy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_souy8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_set1h")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_6mknt")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_36uk5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_j27oi")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_kdbf2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_mccxb")
+}],
+"loop": 0,
+"name": &"tr_idle_hand",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_ty4n6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_4niiq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_8tifq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_r83qq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_783fi")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_wfs7k")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_uv53u")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_o2gbt")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_aaq8i")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_7oy8e")
+}],
+"loop": 0,
+"name": &"tr_idle_kick",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("22_k0a4n")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_krhbk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_m38u8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_5eveq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_fpj5t")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_q46fy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("28_7ddfk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_hjspy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_2re18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_xtfp3")
+}],
+"loop": 0,
+"name": &"tr_idle_win",
+"speed": 8.0
+}]
+
+[node name="Bunny" type="AnimatedSprite2D" unique_id=1617868640]
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.009098754

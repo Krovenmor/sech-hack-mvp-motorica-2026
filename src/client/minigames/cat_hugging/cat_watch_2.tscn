@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://c281d2wdfwgtk"]
+
+[ext_resource type="Script" uid="uid://cnt4wrbpt2cwt" path="res://minigames/cat_hugging/cat_watch_1.gd" id="1_y45vw"]
+[ext_resource type="Texture2D" uid="uid://dwltu6c71wg6y" path="res://assets/visuals/cat_hugging/background/watch_2/cat_watch_without_tail_2.png" id="2_6dmu2"]
+[ext_resource type="Texture2D" uid="uid://bkt2totp4uxaj" path="res://assets/visuals/cat_hugging/background/watch_2/cat_watch_tail_2.png" id="3_gjedk"]
+[ext_resource type="Texture2D" uid="uid://dun85lbphbk1u" path="res://assets/visuals/cat_hugging/background/watch_2/cat_hugging_clock_hand_2.png" id="4_ybmsj"]
+
+[node name="CatWatch_2" type="Node2D" unique_id=1951891548 node_paths=PackedStringArray("hand", "tail")]
+script = ExtResource("1_y45vw")
+hand = NodePath("Watch/ClockHand")
+tail = NodePath("Watch/Tail")
+
+[node name="Watch" type="Sprite2D" parent="." unique_id=514996256]
+texture = ExtResource("2_6dmu2")
+
+[node name="Tail" type="Sprite2D" parent="Watch" unique_id=897213459]
+position = Vector2(2, 98)
+texture = ExtResource("3_gjedk")
+
+[node name="ClockHand" type="Sprite2D" parent="Watch" unique_id=24424655]
+position = Vector2(2, 20)
+texture = ExtResource("4_ybmsj")
+offset = Vector2(0, -7.87)

@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://0pcxe1xu42c"]
+
+[ext_resource type="PackedScene" path="res://ui/street/chimney_smoke.tscn" id="1_ma6so"]
+[ext_resource type="Texture2D" uid="uid://dmwi4r1dny1ji" path="res://assets/visuals/high_five/mouse_on_bike.png" id="2_qxjo2"]
+
+[node name="StinkyMouse" type="Node2D" unique_id=74933461]
+
+[node name="ChimneySmoke5" parent="." unique_id=1235943556 instance=ExtResource("1_ma6so")]
+position = Vector2(-12, 22)
+amount = 15
+lifetime = 2.0
+preprocess = 7.0
+speed_scale = 3.0
+randomness = 0.6
+lifetime_randomness = 0.4
+emission_sphere_radius = 20.0
+direction = Vector2(-10, -1)
+spread = 25.0
+gravity = Vector2(-20, 0)
+initial_velocity_min = 20.0
+initial_velocity_max = 30.0
+scale_amount_min = 0.4
+color = Color(0.837341, 0.9390441, 0.64496785, 1)
+
+[node name="Mouse" type="Sprite2D" parent="." unique_id=1725941671]
+texture = ExtResource("2_qxjo2")

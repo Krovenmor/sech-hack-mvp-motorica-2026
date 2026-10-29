@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://vyx0dngppe14"]
+
+[ext_resource type="Texture2D" uid="uid://c2p52s4aaahif" path="res://assets/visuals/city_map/background/cat_hello_mini.png" id="1_557f1"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_557f1"]
+atlas = ExtResource("1_557f1")
+region = Rect2(0, 0, 30, 47)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_baskv"]
+atlas = ExtResource("1_557f1")
+region = Rect2(30, 0, 30, 47)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jaf0n"]
+atlas = ExtResource("1_557f1")
+region = Rect2(60, 0, 30, 47)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fdfw3"]
+atlas = ExtResource("1_557f1")
+region = Rect2(90, 0, 30, 47)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_557f1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_baskv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jaf0n")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fdfw3")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}]
+
+[node name="CatMini" type="AnimatedSprite2D" unique_id=678240315]
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.20540428

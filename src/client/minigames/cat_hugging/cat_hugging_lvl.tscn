@@ -1,0 +1,101 @@
+[gd_scene format=3 uid="uid://cyrm82un6l35q"]
+
+[ext_resource type="Texture2D" uid="uid://ce1myj2wm1al3" path="res://assets/visuals/cat_hugging/background/cat_hugging_back.jpg" id="1_lcp8g"]
+[ext_resource type="PackedScene" uid="uid://1osjhxcfulvq" path="res://minigames/cat_hugging/cat.tscn" id="1_pkr2s"]
+[ext_resource type="Texture2D" uid="uid://3rpakqx21t54" path="res://assets/visuals/cat_hugging/background/fireplace/frame0000.png" id="2_lcp8g"]
+[ext_resource type="Texture2D" uid="uid://bbqdmdh6b4x4i" path="res://assets/visuals/cat_hugging/background/fireplace/frame0001.png" id="3_tw273"]
+[ext_resource type="Texture2D" uid="uid://cdx7l7ou73rup" path="res://assets/visuals/cat_hugging/background/fireplace/frame0002.png" id="4_kcdkk"]
+[ext_resource type="Texture2D" uid="uid://bgu3q8l7l72tg" path="res://assets/visuals/cat_hugging/background/fireplace/frame0003.png" id="5_a2ujg"]
+[ext_resource type="Texture2D" uid="uid://1va61x1nx2vi" path="res://assets/visuals/cat_hugging/background/fance.png" id="6_lcp8g"]
+[ext_resource type="PackedScene" path="res://ui/street/chimney_smoke.tscn" id="8_4yeoi"]
+[ext_resource type="PackedScene" uid="uid://cnmdlqp48y8pi" path="res://minigames/cat_hugging/cat_watch_1.tscn" id="8_kcdkk"]
+[ext_resource type="PackedScene" uid="uid://dlhbbkyvsi7x" path="res://minigames/cat_hugging/heart.tscn" id="10_4yeoi"]
+[ext_resource type="PackedScene" uid="uid://c281d2wdfwgtk" path="res://minigames/cat_hugging/cat_watch_2.tscn" id="10_a2ujg"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_lcp8g")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_tw273")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_kcdkk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_a2ujg")
+}],
+"loop": 1,
+"name": &"fire",
+"speed": 4.0
+}]
+
+[node name="CatHugging" type="Node2D" unique_id=2093254647]
+
+[node name="Background" type="Sprite2D" parent="." unique_id=806973708]
+modulate = Color(0.871141, 0.8711411, 0.8711411, 1)
+position = Vector2(960, 540)
+scale = Vector2(0.69767445, 0.703125)
+texture = ExtResource("1_lcp8g")
+
+[node name="Smoke" parent="Background" unique_id=1235943556 instance=ExtResource("8_4yeoi")]
+position = Vector2(18.633331, -73.95557)
+amount = 60
+lifetime = 8.0
+preprocess = 8.01
+randomness = 0.5
+lifetime_randomness = 0.3
+spread = 61.2
+gravity = Vector2(0, -4)
+color = Color(0.9019608, 0.6, 0.87058824, 1)
+
+[node name="Fireplace" type="AnimatedSprite2D" parent="Background" unique_id=250494904]
+modulate = Color(0.855902, 0.64636, 0.6970493, 1)
+position = Vector2(15.7666645, -7.1111107)
+scale = Vector2(0.42, 0.42)
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"fire"
+autoplay = "fire"
+frame = 1
+frame_progress = 0.24120212
+
+[node name="Fance" type="Sprite2D" parent="Background" unique_id=1495437517]
+modulate = Color(0.84437877, 0.89400303, 0.79961437, 1)
+position = Vector2(18.633295, -95.288895)
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("6_lcp8g")
+
+[node name="CatWatch_1" parent="Background" unique_id=278424555 instance=ExtResource("8_kcdkk")]
+position = Vector2(-344, -627.2)
+
+[node name="CatWatch_2" parent="Background" unique_id=1951891548 instance=ExtResource("10_a2ujg")]
+position = Vector2(365.4999, -668.44446)
+scale = Vector2(1.063, 1.053)
+
+[node name="Hearts" type="Node2D" parent="." unique_id=1071485258]
+visible = false
+modulate = Color(0.8431839, 0.8431839, 0.84318376, 1)
+
+[node name="Heart" parent="Hearts" unique_id=934798314 instance=ExtResource("10_4yeoi")]
+position = Vector2(241.08002, 242.80003)
+scale = Vector2(0.86, 0.86)
+
+[node name="Heart2" parent="Hearts" unique_id=1000744523 instance=ExtResource("10_4yeoi")]
+position = Vector2(732.08, 241.8)
+scale = Vector2(0.86, 0.86)
+
+[node name="Heart3" parent="Hearts" unique_id=198435900 instance=ExtResource("10_4yeoi")]
+position = Vector2(1185.0801, 243.80003)
+scale = Vector2(0.86, 0.86)
+
+[node name="Heart4" parent="Hearts" unique_id=699597584 instance=ExtResource("10_4yeoi")]
+position = Vector2(1676.0801, 242.8)
+scale = Vector2(0.86, 0.86)
+
+[node name="Cat" parent="." unique_id=1005560149 instance=ExtResource("1_pkr2s")]
+position = Vector2(960, 540)
+animation = &"tr_going_in"
+frame = 0
+frame_progress = 0.0

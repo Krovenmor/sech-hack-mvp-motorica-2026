@@ -1,0 +1,118 @@
+[gd_scene format=3 uid="uid://cn8v3xl5lkkga"]
+
+[ext_resource type="Texture2D" uid="uid://pvlob54l4cg8" path="res://assets/visuals/high_five/fox_funny.png" id="1_amhv7"]
+[ext_resource type="Texture2D" uid="uid://cxxwt1a5a3gff" path="res://assets/visuals/high_five/fox_anim_hand/1-Photoroom.png" id="1_jsmrd"]
+[ext_resource type="Texture2D" uid="uid://dfq526110ddlo" path="res://assets/visuals/high_five/fox_anim_hand/2-Photoroom.png" id="2_bv4qb"]
+[ext_resource type="Texture2D" uid="uid://cqomji0hjstqy" path="res://assets/visuals/high_five/fox_anim_hand/3-Photoroom.png" id="3_2f0yr"]
+[ext_resource type="Texture2D" uid="uid://cgic18g2bmhh5" path="res://assets/visuals/high_five/fox_anim_hand/4-Photoroom.png" id="4_3um0k"]
+[ext_resource type="Texture2D" uid="uid://blr1qm3ydwn1n" path="res://assets/visuals/high_five/fox_anim_hand/5-Photoroom.png" id="5_lidxn"]
+[ext_resource type="Texture2D" uid="uid://de8ghprllgku3" path="res://assets/visuals/high_five/fox_anim_hand/6-Photoroom.png" id="6_ryc5i"]
+[ext_resource type="Texture2D" uid="uid://ch4yrm3c6xsx8" path="res://assets/visuals/high_five/fox_anim_hand/7-Photoroom.png" id="7_rpl0s"]
+[ext_resource type="Texture2D" uid="uid://iway0a2653xx" path="res://assets/visuals/high_five/fox_anim_hand/8-Photoroom.png" id="8_3bn0x"]
+[ext_resource type="Texture2D" uid="uid://bsuwh7r264do5" path="res://assets/visuals/high_five/fox_anim_hand/9-Photoroom.png" id="9_5md2i"]
+[ext_resource type="Texture2D" uid="uid://bj2lempg7j2jd" path="res://assets/visuals/high_five/fox_anim_hand/10-Photoroom.png" id="10_8x41f"]
+[ext_resource type="Texture2D" uid="uid://c2bdyhfbi41qf" path="res://assets/visuals/high_five/fox_anim_hand/11-Photoroom.png" id="11_pbic5"]
+[ext_resource type="Texture2D" uid="uid://osxqatai56lb" path="res://assets/visuals/high_five/fox_anim_kick/2.png" id="13_qil71"]
+[ext_resource type="Texture2D" uid="uid://rarcjxmaiewc" path="res://assets/visuals/high_five/fox_anim_kick/3.png" id="14_bkyah"]
+[ext_resource type="Texture2D" uid="uid://cx5yjinf5c6io" path="res://assets/visuals/high_five/fox_anim_kick/4.png" id="15_stjtc"]
+[ext_resource type="Texture2D" uid="uid://c1siu4m6haxub" path="res://assets/visuals/high_five/fox_anim_kick/5.png" id="16_2wtn1"]
+[ext_resource type="Texture2D" uid="uid://dvkmy7bojl3oy" path="res://assets/visuals/high_five/fox_anim_kick/6.png" id="17_fh8mm"]
+[ext_resource type="Texture2D" uid="uid://v1hw2desfp87" path="res://assets/visuals/high_five/fox_anim_kick/7.png" id="18_lahs0"]
+[ext_resource type="Texture2D" uid="uid://c50v7swb13vmr" path="res://assets/visuals/high_five/fox_anim_kick/8.png" id="19_1t2f2"]
+[ext_resource type="Texture2D" uid="uid://bgs32p3g57tuh" path="res://assets/visuals/high_five/fox_anim_kick/9.png" id="20_gblg2"]
+[ext_resource type="Texture2D" uid="uid://d3k62pkb3nq8h" path="res://assets/visuals/high_five/fox_anim_kick/10.png" id="21_6ghpw"]
+[ext_resource type="Texture2D" uid="uid://c6ustly6t4v82" path="res://assets/visuals/high_five/fox_anim_kick/11.png" id="22_71ewb"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_amhv7")
+}],
+"loop": 1,
+"name": &"cy_funny",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_jsmrd")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_bv4qb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_2f0yr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_3um0k")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_lidxn")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_ryc5i")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_rpl0s")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_3bn0x")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_5md2i")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_8x41f")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_pbic5")
+}],
+"loop": 0,
+"name": &"tr_idle_hand",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_qil71")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_bkyah")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_stjtc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_2wtn1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_fh8mm")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_lahs0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_1t2f2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_gblg2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_6ghpw")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_71ewb")
+}],
+"loop": 0,
+"name": &"tr_idle_kick",
+"speed": 8.0
+}]
+
+[node name="Fox" type="AnimatedSprite2D" unique_id=283045589]
+sprite_frames = SubResource("SpriteFrames_fdtnf")
+animation = &"cy_funny"
+autoplay = "idle"
