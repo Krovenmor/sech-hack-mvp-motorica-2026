@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cyrm82un6l35q"]
 
-[ext_resource type="Texture2D" uid="uid://ce1myj2wm1al3" path="res://assets/visuals/cat_hugging/background/cat_hugging_back.jpg" id="1_lcp8g"]
+[ext_resource type="Texture2D" uid="uid://b7k1pjfxbogtf" path="res://assets/visuals/cat_hugging/background/cat_hugging_back.jpg" id="1_lcp8g"]
 [ext_resource type="PackedScene" uid="uid://1osjhxcfulvq" path="res://minigames/cat_hugging/cat.tscn" id="1_pkr2s"]
 [ext_resource type="Texture2D" uid="uid://3rpakqx21t54" path="res://assets/visuals/cat_hugging/background/fireplace/frame0000.png" id="2_lcp8g"]
 [ext_resource type="Texture2D" uid="uid://bbqdmdh6b4x4i" path="res://assets/visuals/cat_hugging/background/fireplace/frame0001.png" id="3_tw273"]
@@ -11,6 +11,18 @@
 [ext_resource type="PackedScene" uid="uid://cnmdlqp48y8pi" path="res://minigames/cat_hugging/cat_watch_1.tscn" id="8_kcdkk"]
 [ext_resource type="PackedScene" uid="uid://dlhbbkyvsi7x" path="res://minigames/cat_hugging/heart.tscn" id="10_4yeoi"]
 [ext_resource type="PackedScene" uid="uid://c281d2wdfwgtk" path="res://minigames/cat_hugging/cat_watch_2.tscn" id="10_a2ujg"]
+[ext_resource type="Texture2D" uid="uid://bwk6la5su260m" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_1.png" id="11_548cv"]
+[ext_resource type="Script" uid="uid://jhl6mvurtgbn" path="res://minigames/cat_hugging/picture_bounce.gd" id="11_kbr4f"]
+[ext_resource type="Texture2D" uid="uid://ddcax2qwouvoq" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_2.png" id="12_qvc4y"]
+[ext_resource type="Texture2D" uid="uid://d7tuvnmfojhp" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_3.png" id="13_8kiex"]
+[ext_resource type="Texture2D" uid="uid://drn60r515dtwn" path="res://assets/visuals/cat_hugging/background/cat_back_plants.png" id="13_dw82l"]
+[ext_resource type="Texture2D" uid="uid://cvs8oyflcvjdy" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_4.png" id="14_i1cu0"]
+[ext_resource type="Texture2D" uid="uid://cu2swmec8bwuc" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_5.png" id="15_jjnp2"]
+[ext_resource type="Texture2D" uid="uid://im5sdtads0wy" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_6.png" id="16_cq55o"]
+[ext_resource type="Texture2D" uid="uid://day5q3yaih0qo" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_7.png" id="17_eb86e"]
+[ext_resource type="Texture2D" uid="uid://da8p4dadojc85" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_8.png" id="18_2n3rw"]
+[ext_resource type="Texture2D" uid="uid://cw3mgxnjuidfc" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_9.png" id="19_b824a"]
+[ext_resource type="Texture2D" uid="uid://cjlo463w8660r" path="res://assets/visuals/cat_hugging/background/paintings/cat_painting_10.png" id="20_qfk5u"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fdtnf"]
 animations = [{
@@ -69,10 +81,93 @@ texture = ExtResource("6_lcp8g")
 
 [node name="CatWatch_1" parent="Background" unique_id=278424555 instance=ExtResource("8_kcdkk")]
 position = Vector2(-344, -627.2)
+beats_per_turn = 4
 
 [node name="CatWatch_2" parent="Background" unique_id=1951891548 instance=ExtResource("10_a2ujg")]
 position = Vector2(365.4999, -668.44446)
 scale = Vector2(1.063, 1.053)
+beats_per_turn = 4
+
+[node name="Paintings" type="Node2D" parent="Background" unique_id=875322488]
+position = Vector2(997.59985, -292.97778)
+scale = Vector2(0.2, 0.2)
+
+[node name="Painting_1" type="Sprite2D" parent="Background/Paintings" unique_id=448146522]
+position = Vector2(315.33325, -142.22227)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("11_548cv")
+script = ExtResource("11_kbr4f")
+jump_height = 100.0
+
+[node name="Painting_2" type="Sprite2D" parent="Background/Paintings" unique_id=1880321174]
+position = Vector2(-4030.3416, -883.2367)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("12_qvc4y")
+script = ExtResource("11_kbr4f")
+jump_height = 10.0
+
+[node name="Painting_3" type="Sprite2D" parent="Background/Paintings" unique_id=731841443]
+position = Vector2(-4036.8567, -1859.3983)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("13_8kiex")
+script = ExtResource("11_kbr4f")
+jump_height = 10.0
+
+[node name="Painting_4" type="Sprite2D" parent="Background/Paintings" unique_id=1438552340]
+position = Vector2(-5733.333, -1116.4443)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("14_i1cu0")
+script = ExtResource("11_kbr4f")
+jump_height = 8.0
+
+[node name="Painting_5" type="Sprite2D" parent="Background/Paintings" unique_id=1727300724]
+position = Vector2(-5733.333, -2005.3334)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("15_jjnp2")
+script = ExtResource("11_kbr4f")
+jump_height = 8.0
+
+[node name="Painting_6" type="Sprite2D" parent="Background/Paintings" unique_id=65890557]
+position = Vector2(-7037.6665, 270.2222)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("16_cq55o")
+script = ExtResource("11_kbr4f")
+jump_height = 5.0
+
+[node name="Painting_7" type="Sprite2D" parent="Background/Paintings" unique_id=2073738913]
+position = Vector2(-6686.4995, -675.5556)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("17_eb86e")
+script = ExtResource("11_kbr4f")
+jump_height = 10.0
+
+[node name="Painting_8" type="Sprite2D" parent="Background/Paintings" unique_id=20348977]
+position = Vector2(-7388.833, -1038.2223)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("18_2n3rw")
+script = ExtResource("11_kbr4f")
+jump_height = 25.0
+cue_multiplier = 4.0
+
+[node name="Painting_9" type="Sprite2D" parent="Background/Paintings" unique_id=1742471468]
+position = Vector2(-10305.667, -1208.8889)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("19_b824a")
+script = ExtResource("11_kbr4f")
+jump_height = 70.0
+cue_multiplier = 4.0
+
+[node name="Painting_10" type="Sprite2D" parent="Background/Paintings" unique_id=1178564590]
+position = Vector2(-10305.666, -177.77779)
+scale = Vector2(5.4688883, 5.592473)
+texture = ExtResource("20_qfk5u")
+script = ExtResource("11_kbr4f")
+jump_height = 10.0
+cue_multiplier = 3.0
+
+[node name="Plants" type="Sprite2D" parent="Background" unique_id=1958702527]
+position = Vector2(194.93333, -378.31113)
+texture = ExtResource("13_dw82l")
 
 [node name="Hearts" type="Node2D" parent="." unique_id=1071485258]
 visible = false

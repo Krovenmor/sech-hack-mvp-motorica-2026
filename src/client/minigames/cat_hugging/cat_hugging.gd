@@ -118,6 +118,17 @@ func _minigame_process(_delta: float) -> void:
 	_overlay.queue_redraw()
 
 
+## Декор усиливает движение только пока слышен призыв, включая «отпусти» и зевок.
+## Проверяем плееры, а не состояние судьи: удержание может длиться дольше самого cue.
+func is_cat_cue_playing() -> bool:
+	for child in get_children():
+		if child is AudioStreamPlayer and child.playing and child.bus == AudioBuses.VOICE:
+			for key: StringName in [&"call_hug", &"call_yawn", &"release"]:
+				if child.stream == _sounds.call_phrase(key).stream:
+					return true
+	return false
+
+
 # --- Хуки ---
 
 func _on_run_started() -> void:

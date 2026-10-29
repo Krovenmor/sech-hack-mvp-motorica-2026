@@ -54,6 +54,7 @@ visible = false
 texture = ExtResource("5_bl661")
 
 [node name="Path2D" type="Path2D" parent="." unique_id=410441540]
+visible = false
 position = Vector2(0, 270)
 curve = SubResource("Curve2D_q8ufp")
 
