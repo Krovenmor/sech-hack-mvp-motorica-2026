@@ -54,7 +54,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"tr_hand_loose",
-"speed": 5.0
+"speed": 4.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -148,13 +148,13 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("28_7ddfk")
 }, {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("29_hjspy")
 }, {
-"duration": 1.0,
+"duration": 2.5,
 "texture": ExtResource("30_2re18")
 }, {
-"duration": 1.0,
+"duration": 3.0,
 "texture": ExtResource("31_xtfp3")
 }],
 "loop": 0,
@@ -165,12 +165,12 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("34_6mknt")
 }],
-"loop": 0,
+"loop": 1,
 "name": &"tr_kick_loose",
 "speed": 4.0
 }]
 
 [node name="Bunny" type="AnimatedSprite2D" unique_id=1617868640]
 sprite_frames = SubResource("SpriteFrames_fdtnf")
-animation = &"tr_idle_hand"
+animation = &"tr_kick_loose"
 autoplay = "idle"

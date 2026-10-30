@@ -20,7 +20,6 @@ const MITTEN := Color("e76f51")
 const BAR_COLORS: Array[Color] = [Color("f28c28"), Color("3a8ee6")]
 const MITTEN_POS := Vector2(960, 610)
 const BUBBLE_ABOVE := 330.0
-const MITTEN_SCALE := 1.6
 const BAR_SIZE := Vector2(70, 440)
 const BAR_X: Array[float] = [520.0, 1330.0]
 const BAR_TOP := 320.0
@@ -236,9 +235,7 @@ func _draw() -> void:
 	Sketch.text(self, _font, Vector2(0, 110), title, 60, TEXT, HORIZONTAL_ALIGNMENT_CENTER, VIEW.x)
 	for ch in Emg.CHANNEL_COUNT:
 		_draw_bar(ch)
-	var hold_ch: int = flow.step().ch if phase == Phase.CALIBRATE else -1
-	Sketch.hand(self, MITTEN_POS, _levels[Emg.A], _levels[Emg.B], MITTEN, MITTEN_SCALE)
-	Sketch.face(self, MITTEN_POS + Vector2(0, 18), 54.0, &"happy" if hold_ch < 0 else &"calm")
+	MittenArt.draw(self, MITTEN_POS + Vector2(0, 110), 440.0, _levels[Emg.A], _levels[Emg.B])
 	match phase:
 		Phase.CHECK:
 			_draw_check()

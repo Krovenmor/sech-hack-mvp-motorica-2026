@@ -33,6 +33,12 @@ var run: RunResult
 ## Ритм: сколько звучит записанный призыв до жеста (CallPhrase.lead). Анонс — не позже
 ## max(lead_beats, call_lead_s) до доли, чтобы призыв успел прозвучать целиком.
 var call_lead_s := 0.0
+## Optional absolute response times and timing windows supplied by the scene.
+## Used when a musical grid marks whole phrases, with different recorded accents.
+var cue_time_overrides := {}
+var cue_timings := {}
+## WAIT: presentation/audio of the previous answer must finish before the next cue.
+var wait_rest_until := -INF
 
 ## Индекс подсказки → открытый, ещё не решённый судья.
 var _judges := {}
@@ -84,7 +90,7 @@ func call_lead() -> float:
 ## Момент ответа на подсказку. По подсказкам — её доля. По музыке — через response_delay
 ## после доли чарта.
 func cue_time(index: int) -> float:
-	return chart.time_of(chart.cues[index].beat) + response_delay()
+	return float(cue_time_overrides.get(index, chart.time_of(chart.cues[index].beat) + response_delay()))
 
 
 ## По музыке доля чарта — начало призыва, а жест (timing записанной фразы) — на доле сетки,
@@ -192,7 +198,10 @@ func _update_rhythm(t: float) -> void:
 		else:
 			cue_announced.emit(_next_announce)
 		_next_announce += 1
-	while _next_open < _next_announce and t >= cue_time(_next_open) - timing.good - OPEN_MARGIN_S:
+	while _next_open < _next_announce:
+		var next_timing: Timing = cue_timings.get(_next_open, timing)
+		if t < cue_time(_next_open) - next_timing.good - OPEN_MARGIN_S:
+			break
 		if not _skipped.has(_next_open):
 			_open(_next_open, cue_time(_next_open))
 		_next_open += 1
@@ -222,7 +231,7 @@ func _update_wait(t: float) -> void:
 					cue_event.emit(_current, &"hint", {})
 			_collect(t)
 		WaitPhase.REST:
-			if t - _phase_start >= timing.rest_s:
+			if t - _phase_start >= timing.rest_s and t >= wait_rest_until:
 				var next := _current + 1
 				while next < chart.cues.size() and _skipped.has(next):
 					cue_skipped.emit(next)
@@ -234,6 +243,7 @@ func _update_wait(t: float) -> void:
 
 
 func _announce_wait(index: int, t: float) -> void:
+	wait_rest_until = -INF
 	_current = index
 	_phase = WaitPhase.ANNOUNCE
 	_phase_start = t
@@ -241,7 +251,8 @@ func _announce_wait(index: int, t: float) -> void:
 
 
 func _open(index: int, target: float) -> void:
-	var opened := JudgeFactory.create(chart.cues[index], mode, timing, target, chart.seconds_per_beat())
+	var cue_timing: Timing = cue_timings.get(index, timing)
+	var opened := JudgeFactory.create(chart.cues[index], mode, cue_timing, target, chart.seconds_per_beat())
 	# Метод, а не лямбда: лямбда держала бы секвенсор, и пара секвенсор ↔ судья
 	# не освобождалась бы при прерванном прохождении.
 	opened.feedback.connect(_on_judge_feedback.bind(index))

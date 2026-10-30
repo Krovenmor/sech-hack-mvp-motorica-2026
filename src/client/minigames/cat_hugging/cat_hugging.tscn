@@ -6,3 +6,5 @@
 script = ExtResource("1_cat_hugging")
 chart_path = "res://data/charts/cat_hugging.d1.json"
 tempo_mode = 1
+music_volume_db = 20.0
+voice_volume_db = 8.0

@@ -5,7 +5,7 @@ extends MiniGameBase
 ## В Ритме подсказки стоят на долях фоновой музыки (чарт «по музыке», сетка — из описания трека).
 ## Арт — сцена уровня cat_hugging_lvl.tscn (её правит художник): задник, кот «Cat» (анимации —
 ## cat.tscn) и сердечки шкалы мурчания «Hearts». Без ассетов — заглушка из Sketch.
-## Поверх рисуются кисть, надписи и оценки (_overlay).
+## Поверх рисуются надписи и оценки (_overlay).
 
 const GAME := "cat_hugging"
 const LEVEL_SCENE := "res://minigames/cat_hugging/cat_hugging_lvl.tscn"
@@ -37,7 +37,7 @@ const CRY_S := 1.5
 const REASK_DELAY_S := 0.1
 ## Ритм: запас, чтобы убежавший кот успел сесть до призыва следующей подсказки.
 const RUN_MARGIN_S := 0.2
-const POPUP_AT := Vector2(960, 170)
+const POPUP_AT := Vector2(1280, 130)
 
 # Заглушка без арта
 const ROOM := Color("f1faee")
@@ -63,7 +63,7 @@ var _levels := PackedFloat32Array([0.0, 0.0])
 var _popups := Popups.new()
 var _sounds := SoundBank.new()
 var _font: Font
-## Слой поверх кота: кисть, надписи, оценки.
+## Слой поверх кота: надписи и оценки.
 var _overlay: Node2D
 var _has_level := false
 ## Кот из сцены уровня; null — арта нет, рисуется заглушка.
@@ -501,7 +501,6 @@ func _draw_overlay() -> void:
 	if _cat == null:
 		_draw_burst(_overlay, t)
 		_draw_hearts(_overlay, t)  # у арта — сердечки из сцены уровня
-	Sketch.hand(_overlay, Vector2(960, 1000), _levels[Emg.A], _levels[Emg.B], Sketch.SKIN, 0.8)
 	_draw_hud(_overlay, view)
 	_popups.draw(_overlay, _font)  # поверх подложек интерфейса
 
@@ -566,18 +565,17 @@ func _draw_hud(canvas: CanvasItem, view: Vector2) -> void:
 	if _has_level:
 		# Подложки, чтобы надписи читались поверх картинки.
 		var plate := Color(1, 1, 1, 0.8)
-		Sketch.rounded_rect(canvas, Rect2(24, 20, 540, 100), plate, 18.0)
-		Sketch.rounded_rect(canvas, Rect2(view.x - 960, 20, 936, 96), plate, 18.0)
+		Sketch.rounded_rect(canvas, Rect2(24, 20, 600, 172), plate, 18.0)
 		if _hint:
 			Sketch.rounded_rect(canvas, Rect2(view.x / 2.0 - 520, view.y - 84, 1040, 60), plate, 18.0)
-	Sketch.text(canvas, _font, Vector2(40, 60), "Котообнимашки · %s" % Tempo.mode_name(tempo_mode), 32, TEXT)
+	Sketch.text(canvas, _font, Vector2(40, 56), "Котообнимашки · %s" % Tempo.mode_name(tempo_mode), 28, TEXT)
 	if sequencer != null:
 		var run := sequencer.run
-		Sketch.text(canvas, _font, Vector2(40, 100), "Отлично %d · Хорошо %d · Мимо %d" % [
+		Sketch.text(canvas, _font, Vector2(40, 88), "Отлично %d · Хорошо %d · Мимо %d" % [
 			run.count(CueResult.Grade.PERFECT), run.count(CueResult.Grade.GOOD), run.count(CueResult.Grade.MISS),
-		], 24, TEXT)
-	Sketch.text(canvas, _font, Vector2(view.x - 940, 60), "грустное «мяу» — сжать и держать (F) · весёлое — отпустить", 24, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 900)
-	Sketch.text(canvas, _font, Vector2(view.x - 940, 96), "Кот зевает — не трогай · Esc — меню", 22, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 900)
+		], 22, TEXT)
+	Sketch.text(canvas, _font, Vector2(40, 128), "Грустное «мяу»: зажми F на третьем и держи", 22, TEXT)
+	Sketch.text(canvas, _font, Vector2(40, 166), "Весёлое: отпусти · Зевок: не трогай · Esc: меню", 20, TEXT)
 	if _hint:
 		var cue: Cue = chart.cues[_current] if _current >= 0 else null
 		var hint := "ничего не делай" if cue != null and cue.gesture == Cue.Gesture.NONE else "зажми F на третье грустное «мяу», отпусти на третье весёлое"

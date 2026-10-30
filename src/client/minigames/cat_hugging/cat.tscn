@@ -240,7 +240,7 @@ animations = [{
 }],
 "loop": 0,
 "name": &"tr_ear_tickle",
-"speed": 8.0
+"speed": 16.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -475,7 +475,7 @@ animations = [{
 
 [node name="Cat" type="AnimatedSprite2D" unique_id=1005560149]
 sprite_frames = SubResource("SpriteFrames_s3hth")
-animation = &"tr_from_hugs"
+animation = &"tr_ear_tickle"
 autoplay = "tr_going_in"
 frame = 5
 frame_progress = 1.0

@@ -15,6 +15,7 @@ var bpm := 100.0
 ## Время доли 0 от начала трека, с.
 var offset_s := 0.0
 var metronome := false
+var music_volume_db := 0.0
 
 var _player: AudioStreamPlayer
 var _click_player: AudioStreamPlayer
@@ -50,6 +51,7 @@ func start() -> void:
 	_last_beat = floori(beat_at(time_now())) - 1
 	_running = true
 	if _player.stream != null:
+		_player.volume_db = music_volume_db
 		_player.play()
 
 

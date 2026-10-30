@@ -2,9 +2,9 @@
   "id": "high_five.default",
   "skill": "isolation",
   "levels": {
-    "1": {"chart": "high_five.d1", "on_threshold": 0.15, "bpm_scale": 0.85, "cue_limit": 8, "perfect": 0.12, "perfect_late": 0.2, "good": 0.24, "good_late": 0.4, "rest_s": 1.0},
-    "6": {"on_threshold": 0.2, "bpm_scale": 1.0, "cue_limit": 12, "perfect": 0.1, "perfect_late": 0.16, "good": 0.2, "good_late": 0.33, "rest_s": 0.8},
+    "1": {"chart": "high_five.d1", "on_threshold": 0.15, "bpm_scale": 0.85, "cue_limit": 8, "perfect": 0.14, "perfect_late": 0.2, "good": 0.30, "good_late": 0.4, "rest_s": 1.0},
+    "6": {"on_threshold": 0.2, "bpm_scale": 1.0, "cue_limit": 12, "perfect": 0.12, "perfect_late": 0.16, "good": 0.26, "good_late": 0.33, "rest_s": 0.8},
     "11": {"chart": "high_five.d2", "on_threshold": 0.22, "bpm_scale": 0.95, "cue_limit": 12},
-    "20": {"on_threshold": 0.3, "bpm_scale": 1.15, "cue_limit": 16, "perfect": 0.07, "perfect_late": 0.12, "good": 0.15, "good_late": 0.25, "rest_s": 0.5}
+    "20": {"on_threshold": 0.3, "bpm_scale": 1.15, "cue_limit": 16, "perfect": 0.09, "perfect_late": 0.12, "good": 0.21, "good_late": 0.25, "rest_s": 0.5}
   }
 }

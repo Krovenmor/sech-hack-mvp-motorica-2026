@@ -21,7 +21,6 @@ const MAP_SCENE := "res://ui/street/city_map.tscn"
 const UI_SCENE := "res://ui/street/city_hub_ui.tscn"
 const VIEW := Vector2(1920, 1080)
 const FOCUS := Color("f2c94c")
-const MITTEN := Color("e76f51")
 const FADE_S := 0.25
 ## Пульс выбранного здания: яркость от 1 до 1 + PULSE с периодом PULSE_PERIOD_S.
 const PULSE := 0.35
@@ -437,8 +436,7 @@ func _setup_badge(ui: Control) -> void:
 	if icon != null and icon.get_class() == "Control":
 		icon.draw.connect(func() -> void:
 			var center := icon.size / 2.0
-			Sketch.hand(icon, center + Vector2(0, 6), 0.0, 0.6, MITTEN, 0.3)
-			Sketch.face(icon, center + Vector2(0, 10), 15.0, &"happy")
+			MittenArt.draw(icon, Vector2(center.x, icon.size.y - 6.0), icon.size.y - 12.0, 0.0, 0.0)
 		)
 
 

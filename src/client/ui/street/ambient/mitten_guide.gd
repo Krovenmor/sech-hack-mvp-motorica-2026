@@ -2,12 +2,10 @@ class_name MittenGuide
 extends Node2D
 ## Варежка на карте: стоит у выбранного места, перепрыгивает к новому по дуге и сжимается
 ## и раскрывается вместе с сигналом — видно, куда смотрит выбор и что датчик слышит.
-## Пока нет арта — рисуется из кода.
+## Арт общий с мастерской; без пакета ассетов остаётся рисованная заглушка.
 
 const HOP_S := 0.45
 const HOP_HEIGHT := 70.0
-const SIZE := 0.42
-const COLOR := Color("e76f51")
 const SHADOW := Color(0.1, 0.08, 0.05, 0.18)
 
 var _from := Vector2.ZERO
@@ -52,6 +50,4 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 34.0, SHADOW)
 	draw_set_transform(Vector2.ZERO)
 	var breathe := 0.0 if is_hopping() else sin(Time.get_ticks_msec() / 1000.0 * 3.0) * 3.0
-	var center := Vector2(0.0, -62.0 + breathe)
-	Sketch.hand(self, center, _levels[Emg.A], _levels[Emg.B], COLOR, SIZE)
-	Sketch.face(self, center + Vector2(0, 6), 22.0, &"calm" if is_hopping() else &"happy")
+	MittenArt.draw(self, Vector2(0, breathe), 125.0, _levels[Emg.A], _levels[Emg.B])

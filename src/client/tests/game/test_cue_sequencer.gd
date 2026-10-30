@@ -220,3 +220,50 @@ func test_wait_hint_after_long_idle() -> void:
 	_advance(seq, 0.0, timing.announce_s + timing.hint_after_s + 0.1)
 	assert_true(&"hint" in cue_events, "после долгого ожидания — подсказка")
 	assert_true(not seq.is_finished(), "но подсказка всё ещё ждёт")
+
+
+func test_recorded_phrase_offsets_and_hard_audio_deadline() -> void:
+	var seq := _sequencer([{"beat": 2, "gesture": "tap", "ch": "B"}], Tempo.Mode.RHYTHM)
+	seq.cue_time_overrides[0] = 3.087
+	var window := Timing.new()
+	window.good_late = 0.06
+	window.perfect_late = 0.04
+	seq.cue_timings[0] = window
+	seq.start(0.0)
+	_advance(seq, 0.0, 3.15)
+	assert_near(seq.cue_time(0), 3.087, 1e-6, "recorded accent within the phrase grid")
+	assert_eq(seq.run.count(CueResult.Grade.MISS), 1, "audio branch closes this cue's response window")
+	assert_near(seq.timing.good_late, 0.3, 1e-6, "other cues keep their timing")
+	seq.on_onset(Emg.B, 3.2, true, 1.0)
+	assert_eq(seq.run.count(CueResult.Grade.MISS), 1, "a late answer cannot contradict the miss ending")
+
+
+func test_wait_next_cue_waits_for_presentation() -> void:
+	var seq := _sequencer([
+		{"beat": 2, "gesture": "tap", "ch": "A"},
+		{"beat": 4, "gesture": "tap", "ch": "B"},
+	], Tempo.Mode.WAIT)
+	seq.start(0.0)
+	seq.update(0.7)
+	seq.wait_rest_until = 5.0
+	seq.on_onset(Emg.A, 0.8, true, 1.0)
+	_advance(seq, 0.8, 4.9)
+	assert_items(announced, [0], "the outgoing character and ending get time to finish")
+	seq.update(5.0)
+	assert_items(announced, [0, 1])
+
+
+func test_tap_confirmation_before_audio_deadline() -> void:
+	var seq := _sequencer([{"beat": 2, "gesture": "tap", "ch": "A"}], Tempo.Mode.RHYTHM)
+	var window := Timing.new()
+	window.good = 0.4
+	window.good_late = 0.02
+	window.tap_confirmation_s = 0.05
+	seq.cue_timings[0] = window
+	seq.start(0.0)
+	seq.update(1.61)
+	assert_true(seq.judge(0) != null, "per-cue early window opens in full")
+	seq.update(2.06)
+	assert_true(seq.judge(0) != null, "wait for confirmation of an onset inside the window")
+	seq.on_onset(Emg.A, 2.01, true, 1.0)
+	assert_eq(seq.run.count(CueResult.Grade.PERFECT), 1, "judge uses onset time, not confirmation time")

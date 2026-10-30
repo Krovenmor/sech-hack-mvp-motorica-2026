@@ -27,11 +27,13 @@ var _failures: Array[String] = []
 
 
 func _ready() -> void:
+	# Уровни для текущего физического тика, до опроса EmgInput (-100).
+	process_physics_priority = -101
 	EmgInput.set_source(_bot)
 	_run_all.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if _calibration != null:
 		_calibration_source.values = _calibration_values()
 	if not _manual.is_empty():
@@ -329,7 +331,7 @@ func _await_run(game: MiniGameBase, bot: bool) -> RunResult:
 	_bot_enabled = bot
 	var deadline := Time.get_ticks_msec() + int(TIMEOUT_S * 1000.0)
 	while Time.get_ticks_msec() < deadline:
-		if game.sequencer != null and game.sequencer.is_finished():
+		if game.sequencer != null and game.sequencer.is_finished() and not game.is_outro_playing():
 			_game = null
 			return game.sequencer.run
 		await get_tree().process_frame
@@ -352,6 +354,6 @@ func _check_run(label: String, run: RunResult, bot: bool, late: bool = false) ->
 	if ok:
 		return
 	if late:
-		_failures.append("%s: промахов %d на %s с позже доли — окно слишком жёсткое" % [label, misses, SmokeBot.RHYTHM_LATE_S])
+		_failures.append("%s: промахов %d внутри позднего окна" % [label, misses])
 	else:
 		_failures.append("%s: бот набрал %d%% — судьи или сцена работают не так" % [label, roundi(run.score() * 100.0)])

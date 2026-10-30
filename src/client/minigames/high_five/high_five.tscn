@@ -1,7 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bgckadxb1fx7m"]
 
-[ext_resource type="Script" path="res://minigames/high_five/high_five.gd" id="1_high_five"]
+[ext_resource type="Script" uid="uid://b8jp25cqdv81l" path="res://minigames/high_five/high_five.gd" id="1_high_five"]
 
-[node name="HighFive" type="Node2D"]
+[node name="HighFive" type="Node2D" unique_id=1549636851]
 script = ExtResource("1_high_five")
 chart_path = "res://data/charts/high_five.d1.json"
+tempo_mode = 1

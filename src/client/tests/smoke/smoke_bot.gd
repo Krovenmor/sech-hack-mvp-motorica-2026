@@ -5,7 +5,7 @@ extends EmgSource
 ## в центре зоны, покой на ловушках. Уровни выставляет SmokeRunner каждый кадр.
 ## Режим reactive жмёт, как человек: в Ожидании — через WAIT_REACTION_S после того, как
 ## персонаж начал просить (call_start), не глядя, открыт ли уже судья; в Ритме — на
-## RHYTHM_LATE_S позже доли, как жмут на звук (регрессия «слишком жёсткого окна»).
+## до RHYTHM_LATE_S позже доли, в пределах окна конкретной записи.
 
 const PRESS := 0.8
 const TAP_S := 0.15
@@ -54,7 +54,8 @@ static func desired_levels(game: MiniGameBase, reactive: bool = false) -> Packed
 		var judge := seq.judge(index)
 		if judge == null or judge.is_resolved() or judge.cue.channel < 0:
 			continue
-		var start := judge.target + (WAIT_REACTION_S if not judge.is_rhythm() else RHYTHM_LATE_S if reactive else 0.0)
+		var late := minf(RHYTHM_LATE_S, maxf(0.0, judge.timing.good_late - 0.02))
+		var start := judge.target + (WAIT_REACTION_S if not judge.is_rhythm() else late if reactive else 0.0)
 		if t >= start:
 			out[judge.cue.channel] = _level_for(judge, judge.cue, t, start)
 	return out

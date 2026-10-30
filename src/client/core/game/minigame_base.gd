@@ -15,6 +15,9 @@ signal outro_finished
 @export var autostart := true
 ## Отбивать доли щелчком в Ритме (тестовая комната).
 @export var metronome := false
+## Баланс записей конкретной игры; не меняет общие шины других сцен.
+@export var music_volume_db := 0.0
+@export var voice_volume_db := 0.0
 ## Ритм: сколько звучит самый длинный записанный призыв игры до жеста (SoundBank.call_lead) —
 ## игра задаёт в _minigame_ready, анонс приходит не позже этого до доли.
 var call_lead_s := 0.0
@@ -298,6 +301,8 @@ func _start_sound(stream: AudioStream, bus: StringName, from: float, length: flo
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.bus = bus
+	if bus == AudioBuses.VOICE:
+		player.volume_db = voice_volume_db
 	add_child(player)
 	player.finished.connect(_end_sound.bind(player))
 	# Игру удалили посреди звука («Ещё раз», меню) — плеер уходит вместе с ней.
@@ -359,6 +364,7 @@ func start_run(mode: Tempo.Mode = tempo_mode) -> void:
 	if mode == Tempo.Mode.RHYTHM:
 		var synced: AudioStream = _music_stream(false) if chart.sync == Chart.SYNC_MUSIC else null
 		conductor.configure(chart.bpm, chart.offset_s, synced)
+		conductor.music_volume_db = music_volume_db
 		conductor.metronome = metronome
 		conductor.start()
 		TimelineTrace.set_beats(ticks_at(chart.time_of(0.0)), chart.seconds_per_beat())
@@ -431,6 +437,7 @@ func _start_music(mode: Tempo.Mode) -> void:
 	var stream := _music_stream()
 	if stream != null:
 		_music.stream = stream
+		_music.volume_db = music_volume_db
 		_music.play()
 
 
