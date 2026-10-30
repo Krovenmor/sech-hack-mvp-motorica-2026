@@ -222,20 +222,28 @@ func test_wait_hint_after_long_idle() -> void:
 	assert_true(not seq.is_finished(), "но подсказка всё ещё ждёт")
 
 
-func test_recorded_phrase_offsets_and_hard_audio_deadline() -> void:
-	var seq := _sequencer([{"beat": 2, "gesture": "tap", "ch": "B"}], Tempo.Mode.RHYTHM)
-	seq.cue_time_overrides[0] = 3.087
-	var window := Timing.new()
-	window.good_late = 0.06
-	window.perfect_late = 0.04
-	seq.cue_timings[0] = window
+func test_recorded_phrase_response_preserves_full_late_window() -> void:
+	var seq := _sequencer([
+		{"beat": 2, "gesture": "tap", "ch": "A"},
+		{"beat": 7, "gesture": "tap", "ch": "B"},
+		{"beat": 12, "gesture": "tap", "ch": "A"},
+	], Tempo.Mode.RHYTHM)
+	seq.cue_time_overrides = {0: 3.8, 1: 8.6, 2: 13.4}
+	for index in 3:
+		var window := Timing.new()
+		window.tap_confirmation_s = 0.067
+		seq.cue_timings[index] = window
 	seq.start(0.0)
-	_advance(seq, 0.0, 3.15)
-	assert_near(seq.cue_time(0), 3.087, 1e-6, "recorded accent within the phrase grid")
-	assert_eq(seq.run.count(CueResult.Grade.MISS), 1, "audio branch closes this cue's response window")
-	assert_near(seq.timing.good_late, 0.3, 1e-6, "other cues keep their timing")
-	seq.on_onset(Emg.B, 3.2, true, 1.0)
-	assert_eq(seq.run.count(CueResult.Grade.MISS), 1, "a late answer cannot contradict the miss ending")
+	_advance(seq, 0.0, 3.86)
+	seq.on_onset(Emg.A, 3.8, true, 1.0)
+	assert_eq(seq.run.count(CueResult.Grade.PERFECT), 1, "on the note stays perfect after confirmation")
+	_advance(seq, 3.86, 8.86)
+	seq.on_onset(Emg.B, 8.8, true, 1.0)
+	assert_eq(seq.run.count(CueResult.Grade.GOOD), 1, "+200 ms is inside the full late window")
+	_advance(seq, 8.86, 13.74)
+	assert_true(seq.judge(2) != null, "no-input decision waits for recognition confirmation")
+	seq.update(13.78)
+	assert_eq(seq.run.count(CueResult.Grade.MISS), 1, "no input fails once after the complete window")
 
 
 func test_wait_next_cue_waits_for_presentation() -> void:
@@ -253,7 +261,7 @@ func test_wait_next_cue_waits_for_presentation() -> void:
 	assert_items(announced, [0, 1])
 
 
-func test_tap_confirmation_before_audio_deadline() -> void:
+func test_tap_confirmation_after_onset_window() -> void:
 	var seq := _sequencer([{"beat": 2, "gesture": "tap", "ch": "A"}], Tempo.Mode.RHYTHM)
 	var window := Timing.new()
 	window.good = 0.4

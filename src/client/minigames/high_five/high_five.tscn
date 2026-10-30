@@ -6,3 +6,4 @@
 script = ExtResource("1_high_five")
 chart_path = "res://data/charts/high_five.d1.json"
 tempo_mode = 1
+metronome = true

@@ -1,0 +1,72 @@
+{
+  "description": "High five playtest 2026-10-30: recorded input onset and confirmation delay, no player data.",
+  "grid_start_s": 6.6,
+  "grid_interval_s": 4.8,
+  "inputs": [
+    {
+      "ch": "A",
+      "onset_s": 7.848,
+      "confirmation_s": 0.051
+    },
+    {
+      "ch": "A",
+      "onset_s": 12.639,
+      "confirmation_s": 0.05
+    },
+    {
+      "ch": "B",
+      "onset_s": 17.69,
+      "confirmation_s": 0.059
+    },
+    {
+      "ch": "B",
+      "onset_s": 22.239,
+      "confirmation_s": 0.058
+    },
+    {
+      "ch": "A",
+      "onset_s": 27.04,
+      "confirmation_s": 0.058
+    },
+    {
+      "ch": "B",
+      "onset_s": 31.888,
+      "confirmation_s": 0.051
+    },
+    {
+      "ch": "A",
+      "onset_s": 36.64,
+      "confirmation_s": 0.059
+    },
+    {
+      "ch": "B",
+      "onset_s": 46.283,
+      "confirmation_s": 0.057
+    },
+    {
+      "ch": "B",
+      "onset_s": 51.089,
+      "confirmation_s": 0.05
+    },
+    {
+      "ch": "A",
+      "onset_s": 55.822,
+      "confirmation_s": 0.051
+    },
+    {
+      "ch": "A",
+      "onset_s": 60.665,
+      "confirmation_s": 0.061
+    }
+  ],
+  "perfect_cue_indices": [
+    1,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11
+  ]
+}
