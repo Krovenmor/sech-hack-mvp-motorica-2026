@@ -1,6 +1,4 @@
 extends SceneTree
-## Юнит-тесты без окна: make test
-## (godot --headless --path src -s res://tests/run_tests.gd).
 ## Находит tests/**/test_*.gd, выполняет методы test_* и выходит с кодом 1 при падениях.
 
 const ROOT := "res://tests"

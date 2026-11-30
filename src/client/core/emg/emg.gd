@@ -1,6 +1,5 @@
 class_name Emg
 extends RefCounted
-## Общие константы ЭМГ-ввода.
 
 ## Канал A — «Сжать», датчик закрытия кисти.
 const A := 0

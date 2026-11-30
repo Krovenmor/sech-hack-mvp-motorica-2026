@@ -1,12 +1,7 @@
 class_name Assets
 extends RefCounted
-## Где лежат ассеты игр (папка assets/ до релиза в git не попадает):
-##   assets/visuals/<игра>/…              — листы спрайтов, SpriteFrames, фоны;
-##   assets/audio/<игра>/background/<луп> — фоновая музыка;
-##   assets/audio/<игра>/cues/<призыв>    — призывы и сигналы, от которых зависит тайминг;
-##                                          рядом <призыв>.json с ключом timing (CallPhrase);
-##   assets/audio/<игра>/sfx/<звук>       — эффекты и реакции.
-## Звук ищется в любом из форматов AUDIO_FORMATS, расширение в коде не указывается.
+## Пути к арту и звуку в assets/. Расширение аудио не указывается: перебираются
+## AUDIO_FORMATS, а описание тайминга лежит рядом в <имя>.json.
 
 const ROOT := "res://assets"
 const AUDIO_FORMATS := ["ogg", "mp3", "wav"]
@@ -16,12 +11,10 @@ static func visual(game: String, relative: String) -> String:
 	return ROOT.path_join("visuals").path_join(game).path_join(relative)
 
 
-## Есть ли арт этой папки (assets/visuals/<name>) — ассеты до релиза лежат не в git.
 static func exists_visual(name: String) -> bool:
 	return DirAccess.dir_exists_absolute(ROOT.path_join("visuals").path_join(name))
 
 
-## Первый существующий файл звука name в assets/audio/<game>/<kind>/; пусто, если нет.
 static func audio(game: String, kind: String, name: String) -> String:
 	var base := ROOT.path_join("audio").path_join(game).path_join(kind).path_join(name)
 	for format: String in AUDIO_FORMATS:

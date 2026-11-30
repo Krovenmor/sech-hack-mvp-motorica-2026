@@ -1,11 +1,6 @@
 extends MiniGameBase
-## «Котообнимашки» (ГДД 6.2). Кот грустно зовёт «мяу, мяу, МЯУ!» — сжать на третьем «мяу»
-## и держать, пока он не мяукнет весело, — отпустить на третьем весёлом «мяу». Зевающего кота
-## не трогаем. Тренирует удержание и своевременное расслабление.
-## В Ритме подсказки стоят на долях фоновой музыки (чарт «по музыке», сетка — из описания трека).
-## Арт — сцена уровня cat_hugging_lvl.tscn (её правит художник): задник, кот «Cat» (анимации —
-## cat.tscn) и сердечки шкалы мурчания «Hearts». Без ассетов — заглушка из Sketch.
-## Поверх рисуются надписи и оценки (_overlay).
+## «Котообнимашки»: сжать на третьем грустном «мяу», отпустить на третьем весёлом.
+## В Ритме подсказки привязаны к музыке; сцена и анимации — cat_hugging_lvl.tscn и cat.tscn.
 
 const GAME := "cat_hugging"
 const LEVEL_SCENE := "res://minigames/cat_hugging/cat_hugging_lvl.tscn"
@@ -517,14 +512,11 @@ func _draw_cat(mood: StringName, t: float) -> void:
 		for i in 14:
 			var direction := Vector2.RIGHT.rotated(TAU * i / 14.0)
 			draw_line(CAT + direction * 250.0, CAT + direction * 300.0, FUR_DARK, 10.0)
-	# хвост
 	draw_arc(CAT + Vector2(260, 60), 90.0, -0.5 * PI, 0.6 * PI + sin(t * 3.0) * 0.3, 16, FUR_DARK, 26.0)
-	# лапы: раскрыты, когда кот просит обнять
 	var raised := mood == &"ask"
 	for side: float in [-1.0, 1.0]:
 		var paw := CAT + (Vector2(side * 250.0, -160.0) if raised else Vector2(side * 170.0, 170.0))
 		draw_circle(paw, 55.0, FUR_DARK)
-	# голова и уши
 	var twitch := sin((t - _ear_twitch_at) * 40.0) * 0.25 if t - _ear_twitch_at < EAR_TWITCH_S else 0.0
 	for side: float in [-1.0, 1.0]:
 		var ear := HEAD + Vector2(side * 95.0, -110.0)

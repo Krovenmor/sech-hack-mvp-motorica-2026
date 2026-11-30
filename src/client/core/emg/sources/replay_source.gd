@@ -1,11 +1,9 @@
 class_name ReplayEmgSource
 extends EmgSource
-## Запись EmgRecording в реальном времени по кругу (ГДД 3.6, 15.2): проверить фильтры,
-## калибровку и детектор на настоящем сигнале с шумом и усталостью, а не на клавишах.
-## Сырую запись отдаёт пачками отсчётов, запись огибающей — кадрами. Калибровка по умолчанию —
-## по меткам жестов в записи: «сожми» по просьбе запись не выполнит.
+## Проигрывает EmgRecording в реальном времени. Калибровка по умолчанию берётся
+## из меток жестов в записи.
 
-## Сюда кладёт записи конвертер; папка ассетов, в git до релиза не попадает.
+## Каталог записей конвертера NinaPro.
 const FOLDER := "res://assets/emg/replays"
 ## Больше этого за один опрос не отдаём: после подвисания пропускаем, а не догоняем.
 const MAX_BLOCK_S := 0.5
@@ -32,7 +30,6 @@ static func load_file(file_path: String) -> ReplayEmgSource:
 	return ReplayEmgSource.new(loaded, file_path) if loaded != null else null
 
 
-## Записи в FOLDER.
 static func find_all() -> PackedStringArray:
 	var found := PackedStringArray()
 	if not DirAccess.dir_exists_absolute(FOLDER):

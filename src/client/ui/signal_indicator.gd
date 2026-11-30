@@ -1,11 +1,8 @@
 @tool
 class_name SignalIndicator
 extends Control
-## Индикатор качества сигнала (ГДД 3.5) по EmgInput.quality: у каждого канала иконка жеста
-## и метка статуса (SignalMark), при проблеме рядом совет. Вид — в ui/signal_indicator.tscn
-## (его правит художник), этот узел задаёт место: панель прижата к его верхнему левому углу,
-## с align_right — к правому (совет тогда слева от значков), и растёт от угла, когда
-## появляется совет. В редакторе панель тоже видна — чтобы выровнять её на экране.
+## Панель качества сигнала. align_right прижимает её к правому краю,
+## совет размещается со стороны центра экрана.
 
 const PANEL_SCENE := "res://ui/signal_indicator.tscn"
 const DEFAULT_SIZE := Vector2(760, 64)
@@ -31,7 +28,6 @@ func _ready() -> void:
 	panel.offset_right = 0.0
 	panel.offset_bottom = 0.0
 	_advice = panel.get_node("%Advice")
-	# Совет — со стороны центра экрана.
 	if not align_right:
 		_advice.get_parent().move_child(_advice, -1)
 	if not Engine.is_editor_hint():

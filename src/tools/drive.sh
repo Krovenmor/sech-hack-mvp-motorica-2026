@@ -1,26 +1,12 @@
 #!/usr/bin/env bash
-# Ассеты (src/client/assets) ↔ общая папка на Google Drive через rclone.
-#
-#   drive.sh setup [ссылка или id папки]  один раз на машину: вход в Google в браузере;
-#                                         повторно — обновить remote (например, свой client_id)
-#   drive.sh pull                         Drive → локально
-#   drive.sh push                         локально → Drive
-#   drive.sh status                       чем отличаются, ничего не копирует
-#
-# Копирование без удаления: файл, удалённый с одной стороны, на другой остаётся. Так push
-# не сотрёт то, что художник только что залил, а pull — твою работу. Файл, который на той
-# стороне новее, не перезаписывается. Удалять и переименовывать на Drive — руками.
-# Мусор (.DS_Store и т. п.) отсекает drive-filter.txt.
-#
-# Переменные: DRY=1 — только показать, что будет скопировано; DRIVE_REMOTE — имя remote
-# в rclone (navseruki); DRIVE_DIR — папка внутри общей (по умолчанию сама общая папка).
-# Свой OAuth-клиент Google (README, «Свой client_id»): DRIVE_CLIENT_ID и DRIVE_CLIENT_SECRET —
-# в окружении или в src/tools/drive.local (в git не попадает). Без него rclone ходит через
-# общий клиент с квотой на всех: Drive отвечает «Rate limit exceeded» и тормозит.
+# Ассеты ↔ Google Drive через rclone.
+# Использование: drive.sh setup [папка] | pull | push | status
+# DRY=1 — без копирования; DRIVE_REMOTE и DRIVE_DIR переопределяют назначение.
+# Копирование без удаления, более новый файл назначения сохраняется.
+# Настройка OAuth описана в docs/drive.md, секреты читаются из drive.local.
 set -euo pipefail
 
-# Общая папка ассетов: id из ссылки drive.google.com/drive/folders/<id>. Папка приватная —
-# id без доступа к ней ничего не даёт, поэтому хранится здесь.
+# ID общей папки из ссылки drive.google.com/drive/folders/<id>.
 FOLDER_ID="1oigPrKyiQFqHe9l52VjGKGQugxRlp5pL"
 
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
@@ -77,7 +63,7 @@ setup() {
 	if [[ -n "${DRIVE_CLIENT_ID:-}" ]]; then
 		auth=(client_id="$DRIVE_CLIENT_ID" client_secret="${DRIVE_CLIENT_SECRET:-}")
 	else
-		echo "drive: свой client_id не задан — общий клиент rclone медленный и отключается в 2026 (README, «Свой client_id»)"
+		echo "drive: свой client_id не задан — общий клиент rclone медленный и отключается в 2026 (docs/drive.md)"
 	fi
 	echo "drive: откроется браузер — войди в Google-аккаунт, у которого есть доступ к папке"
 	# Пустой массив в bash 3.2 при set -u — «unbound variable», отсюда ${auth[@]+…}.

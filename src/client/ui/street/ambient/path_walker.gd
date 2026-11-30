@@ -1,11 +1,7 @@
 class_name PathWalker
 extends PathFollow2D
-## Ходок по тротуару — человечек (ГДД: «на улицах появляются жители»).
-## Как поставить: Path2D по тротуару → в него PathFollow2D с этим скриптом →
-## внутрь Sprite2D или AnimatedSprite2D. Ходит туда-обратно (ping_pong) или по кругу,
-## спрайт смотрит по ходу движения (flip), люди покачиваются на шаг (bob_height).
-## Ходоки проходят друг сквозь друга — для машин есть PathDriver, он держит дистанцию.
-## Несколько ходоков на одном пути расходятся сами: start_ratio < 0 — случайная точка старта.
+## Ходок на PathFollow2D с Sprite2D или AnimatedSprite2D.
+## Поддерживает ping_pong, flip и bob_height; start_ratio < 0 — случайный старт.
 
 ## Пиксели в секунду; у каждого ходока чуть своя (speed_variation).
 @export var speed := 40.0

@@ -1,20 +1,15 @@
 extends Node
-## Состояние игрока (autoload App): профиль, прогресс, калибровки источников ЭМГ, связь
-## с сервером, каталог игр, запуск мини-игр. Папку профиля можно сменить аргументом запуска:
-## godot … -- --profile-dir=user://demo
+## Общее состояние игры: профиль, прогресс, калибровки и запуск мини-игр.
+## Папка профиля переопределяется аргументом --profile-dir=user://demo.
 
 signal progress_changed
 
 const DEFAULT_PROFILE_DIR := "user://profile"
 const CATALOG_PATH := "res://data/minigames.json"
-## Главный экран — карта города, здания — мини-игры; меню разработчика — с карты по F12.
 const HUB_SCENE := "res://ui/street/city_hub.tscn"
 const LAUNCHER_SCENE := "res://debug/launcher.tscn"
 const HOST_SCENE := "res://ui/minigame_host.tscn"
-## Точка входа: проверка сигнала и калибровка с Варежкой, потом карта города. Опытному
-## с готовой калибровкой — сразу карта (checks_on_launch).
 const CALIBRATION_SCENE := "res://ui/calibration/calibration.tscn"
-## Бюро: мастерская Варежки и карточка мастера — значок на карте.
 const BUREAU_SCENE := "res://ui/bureau/bureau_office.tscn"
 
 var store: LocalStore
@@ -23,12 +18,10 @@ var progress: Progress
 var api: ApiClient
 var sync: SyncQueue
 var catalog: MinigameCatalog
-## Режим темпа, выбранный в меню.
 var preferred_mode: Tempo.Mode = Tempo.Mode.WAIT
-## Какое место карты было выбрано — к нему игрок вернётся после игры.
+## Место, к которому игрок вернётся после мини-игры.
 var hub_place := ""
 ## Куда вернуться из калибровки: при запуске — на карту, из мастерской — в Бюро.
-## Калибровка, уходя, сбрасывает обратно на карту.
 var calibration_back := HUB_SCENE
 ## Калибровки по ключу источника (EmgSource.get_key): {калибровка…, measured_unix}.
 var calibrations := {}
@@ -108,13 +101,11 @@ func set_stage(stage: String) -> void:
 	Log.info("app", "стадия: %s" % PlayerProfile.STAGES[stage])
 
 
-## Профиль изменился: сохранить и отправить на сервер.
 func save_profile() -> void:
 	store.write("profile", profile.to_dict())
 	api.put_patient(profile.id, profile.to_dict(), _ignore_response)
 
 
-## Новая калибровка текущего источника: сохранить и сразу применить.
 func save_calibration(calibration: EmgCalibration) -> void:
 	var entry := calibration.to_dict()
 	entry["measured_unix"] = _now()
