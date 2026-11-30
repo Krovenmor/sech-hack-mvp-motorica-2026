@@ -12,9 +12,9 @@ HEADLESS = $(GODOT) --headless --path $(PROJECT) --log-file $(BUILD)/logs/$@.log
 # Журналы игры: user://logs при custom_user_dir_name = navseruki.
 LOGS_DIR := $(if $(filter Darwin,$(shell uname)),$(HOME)/Library/Application Support/$(NAME)/logs,$(HOME)/.local/share/$(NAME)/logs)
 
-.PHONY: run editor logs import test smoke drive-setup drive-pull drive-push drive-status export export-linux export-windows export-macos export-android clean
+.PHONY: run editor logs import test smoke drive-setup drive-pull drive-push drive-status export export-linux export-windows export-macos export-android export-web clean
 
-## Запустить игру (главная сцена — тестовая комната); make run LOG=debug — подробный журнал
+## Запустить игру (при первом входе — калибровка, затем карта); make run LOG=debug — подробный журнал
 run:
 	$(GODOT) --path $(PROJECT) $(if $(LOG),-- --log=$(LOG))
 
@@ -62,8 +62,8 @@ drive-push:
 drive-status:
 	@src/tools/drive.sh status
 
-## Все сборки в build/
-export: export-linux export-windows export-macos export-android
+## Все нативные сборки и Web в build/
+export: export-linux export-windows export-macos export-android export-web
 
 export-linux: import
 	mkdir -p $(BUILD)/linux
@@ -81,6 +81,12 @@ export-macos: import
 export-android: import
 	mkdir -p $(BUILD)/android
 	$(HEADLESS) --export-debug "Android" $(BUILD)/android/$(NAME).apk
+
+## Web — однопоточная сборка для GitHub Pages и обычных статических хостингов
+export-web: import
+	mkdir -p $(BUILD)/web
+	$(HEADLESS) --export-release "Web" $(BUILD)/web/index.html
+	@touch $(BUILD)/web/.nojekyll
 
 clean:
 	rm -rf $(BUILD)
