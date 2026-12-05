@@ -52,6 +52,7 @@ export: export-linux export-windows export-macos export-android export-web
 export-linux: import
 	mkdir -p $(BUILD)/linux
 	$(HEADLESS) --export-release "Linux" $(BUILD)/linux/$(NAME).x86_64
+	chmod +x $(BUILD)/linux/$(NAME).x86_64
 
 export-windows: import
 	mkdir -p $(BUILD)/windows

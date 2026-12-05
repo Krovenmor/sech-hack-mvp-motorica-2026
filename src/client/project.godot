@@ -32,8 +32,12 @@ window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/handheld/orientation=4
+
+[audio]
+
+general/default_playback_type.web=0
 
 [physics]
 

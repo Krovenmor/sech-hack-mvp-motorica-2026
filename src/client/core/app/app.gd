@@ -30,6 +30,7 @@ var _launch := {}
 
 
 func _ready() -> void:
+	UiFonts.configure()
 	var profile_dir := _user_arg("profile-dir", DEFAULT_PROFILE_DIR)
 	store = LocalStore.new(profile_dir)
 	var saved: Variant = store.read("profile", {})

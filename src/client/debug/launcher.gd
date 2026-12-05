@@ -71,7 +71,7 @@ func _refresh_info() -> void:
 
 
 func _items() -> Array:
-	var items := [[&"street", "← На карту"]]
+	var items := [[&"street", "На карту"]]
 	for entry in App.catalog.entries:
 		items.append([StringName(entry.id), entry.title])
 	items.append([&"greybox", "Тестовая комната"])
